@@ -1,0 +1,14 @@
+{
+  "name": "Staff-U-Lator",
+  "short_name": "Staff-U-Lator",
+  "description": "Employee scheduling, time clock, and timesheets for small business.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f5f7fa",
+  "theme_color": "#0f766e",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
