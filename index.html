@@ -6,14 +6,30 @@
 <title>Staff-U-Lator — Scheduling &amp; Workforce Management</title>
 <meta name="description" content="Employee scheduling, time clock, timesheets, and payroll prep for small business.">
 <meta name="theme-color" content="#0f766e">
+<meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="app.css">
+<script>
+/* Set the theme before first paint so there is no flash. */
+try {
+  var t = localStorage.getItem('staffulator_theme');
+  if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+} catch (e) {}
+</script>
 </head>
 <body>
-<div id="app"></div>
-<div id="toasts" class="toasts" aria-live="polite"></div>
+<noscript>
+  <div class="noscript">
+    <h1>Staff-U-Lator needs JavaScript</h1>
+    <p>Turn JavaScript on in your browser settings, then reload this page.</p>
+  </div>
+</noscript>
+<div id="app"><div class="boot"><div class="spinner" role="status" aria-label="Loading"></div></div></div>
+<div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
 <div id="modal-root"></div>
 <script src="app.js"></script>
 </body>
