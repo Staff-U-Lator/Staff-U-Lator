@@ -1,6 +1,6 @@
-const CACHE = 'staffulator-v3';
-const ASSETS = ['./', './index.html', './app.css', './app.js', './manifest.webmanifest',
-  './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+const CACHE = 'staffulator-v4';
+const ASSETS = ['./', './index.html', './app.css', './app.js', './theme-init.js',
+  './manifest.webmanifest', './icon-1024.png', './icon-maskable-1024.png', './mark.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(
@@ -18,7 +18,6 @@ self.addEventListener('activate', e => {
   );
 });
 
-/* Network first, fall back to cache, then to the app shell for navigations. */
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
