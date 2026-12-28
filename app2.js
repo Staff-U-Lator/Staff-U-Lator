@@ -157,6 +157,22 @@ VIEWS.dashboard = {
     const pending = DB.punches.filter(p => p.status === 'pending');
     const unfilled = DB.shifts.filter(s => s.date >= t && !s.empId && s.status === 'published');
 
+    const mineList = mine.length
+      ? '<ul class="list">' + mine.map(s => '<li><span><b>' + esc(fmtTime(s.start)) + ' – ' + esc(fmtTime(s.end)) + '</b><br><small class="muted">' + esc(s.pos || '') + ' ' + esc(s.note || '') + '</small></span><span class="pill ' + esc(s.status) + '">' + esc(s.status) + '</span></li>').join('') + '</ul>'
+      : '<p class="muted">No shifts for you today.</p>';
+
+    const openList = openToday.length
+      ? '<div class="card" style="margin-top:1rem"><h3>Open shifts today</h3><ul class="list">' +
+        openToday.map(s => '<li><span><b>' + esc(fmtTime(s.start)) + ' – ' + esc(fmtTime(s.end)) + '</b></span><button class="btn btn-sm btn-primary" data-claim="' + s.id + '">Claim</button></li>').join('') +
+        '</ul></div>'
+      : '';
+
+    const news = DB.announce.length
+      ? '<div class="card" style="margin-top:1rem"><h3>Announcements</h3><ul class="list">' +
+        DB.announce.slice(0, 4).map(a => '<li><span>' + esc(a.text) + '<br><small class="muted">' + esc(timeAgo(a.at)) + '</small></span></li>').join('') +
+        '</ul></div>'
+      : '';
+
     el.innerHTML =
       '<div class="banner info">Today is ' + esc(fmtLong(t)) + '. Welcome back, ' + esc(u.firstName || u.email) + '.</div>' +
       '<div class="grid3">' +
@@ -164,13 +180,8 @@ VIEWS.dashboard = {
         '<div class="stat"><div class="k">Unfilled shifts ahead</div><div class="v' + (unfilled.length ? ' warn' : '') + '">' + unfilled.length + '</div></div>' +
         '<div class="stat"><div class="k">Hours awaiting approval</div><div class="v' + (pending.length ? ' warn' : '') + '">' + pending.length + '</div></div>' +
       '</div>' +
-      '<div class="card" style="margin-top:1rem"><h3>My shifts today</h3>' +
-        (mine.length ? '<ul class="list">' + mine.map(s => '<li><span><b>' + esc(fmtTime(s.start)) + ' – ' + esc(fmtTime(s.end)) + '</b><br><small class="muted">' + esc(s.pos || '') + ' ' + esc(s.note || '') + '</small></span><span class="pill ' + esc(s.status) + '">' + esc(s.status) + '</span></li>').join('') + '</ul>' : '<p class="muted">No shifts for you today.</p>') +
-      '</div>' +
-      (openToday.length ? '<div class="card" style="margin-top:1rem"><h3>Open shifts today</h3><ul class="list">' +
-        openToday.map(s => '<li><span><b>' + esc(fmtTime(s.start)) + ' – ' + esc(fmtTime(s.end)) + '</b></span><button class="btn btn-sm btn-primary" data-claim="' + s.id + '">Claim</button></li>').join('') + '</ul></div>' : '') +
-      (DB.announce.length ? '<div class="card" style="margin-top:1rem"><h3>Announcements</h3><ul class="list">' +
-        DB.announce.slice(0, 4).map(a => '<li><span>' + esc(a.text) + '<br><small class="muted">' + esc(timeAgo(a.at)) + '</small></span></li>').join('') + '</ul></div>' : '');
+      '<div class="card" style="margin-top:1rem"><h3>My shifts today</h3>' + mineList + '</div>' +
+      openList + news;
 
     $$('[data-claim]', el).forEach(b => b.onclick = () => {
       const s = DB.shifts.find(x => x.id === b.dataset.claim);
@@ -313,14 +324,16 @@ VIEWS.schedule = {
 VIEWS.employees = {
   guard: u => can(u, 'employees'),
   render(el, u) {
-    el.innerHTML = '<div class="spread"><h2>Employees</h2><button class="btn btn-primary" id="add">Add employee</button></div>' +
-      '<div class="tablewrap" style="margin-top:.75rem"><table><thead><tr><th>Name</th><th>Role</th><th>Rate</th><th>Email</th><th></th></tr></thead><tbody>' +
-      (DB.users.length ? DB.users.map(x => '<tr><td><div class="row">' + avatar(x) + '<span>' + esc(fullName(x)) + '</span></div></td>' +
+    const list = DB.users.length
+      ? DB.users.map(x => '<tr><td><div class="row">' + avatar(x) + '<span>' + esc(fullName(x)) + '</span></div></td>' +
         '<td><span class="pill ' + (x.role === 'owner' ? 'published' : 'draft') + '">' + esc(x.role) + '</span></td>' +
         '<td>' + (can(u, 'payrates') ? esc(money(x.rate)) : '—') + '</td><td>' + esc(x.email) + '</td>' +
         '<td><button class="btn btn-sm" data-edit="' + x.id + '">Edit</button></td></tr>').join('')
-        : '<tr><td colspan="5" class="empty">No employees yet.</td></tr>') +
-      '</tbody></table></div>';
+      : '<tr><td colspan="5" class="empty">No employees yet.</td></tr>';
+
+    el.innerHTML = '<div class="spread"><h2>Employees</h2><button class="btn btn-primary" id="add">Add employee</button></div>' +
+      '<div class="tablewrap" style="margin-top:.75rem"><table><thead><tr><th>Name</th><th>Role</th><th>Rate</th><th>Email</th><th></th></tr></thead><tbody>' +
+      list + '</tbody></table></div>';
 
     $('#add').onclick = () => edit(null);
     $$('[data-edit]', el).forEach(b => b.onclick = () => edit(b.dataset.edit));
@@ -374,15 +387,20 @@ VIEWS.timeclock = {
     const p = DB.punches.find(x => x.empId === u.id && x.date === t && !x.out);
     const done = DB.punches.filter(x => x.empId === u.id && x.date === t && x.out);
 
-    el.innerHTML = '<div class="card center"><h2>Time clock</h2><p class="muted">' + esc(fmtLong(t)) + '</p>' +
-      '<div class="bigclock" id="clk">' + (p ? esc(p.in) : '—') + '</div>' +
-      (p ? '<p>Clocked in since ' + esc(fmtTime(p.in)) + '</p><div class="row" style="justify-content:center">' +
+    const past = done.length
+      ? '<div class="card" style="margin-top:1rem"><h3>Finished today</h3><ul class="list">' +
+        done.map(x => '<li>' + esc(fmtTime(x.in)) + ' – ' + esc(fmtTime(x.out)) + ' · ' + num(hrsOf(x.in, x.out)) + ' h</li>').join('') +
+        '</ul></div>'
+      : '';
+
+    const controls = p
+      ? '<p>Clocked in since ' + esc(fmtTime(p.in)) + '</p><div class="row" style="justify-content:center">' +
         '<button class="btn" id="brk">' + (p.breakStart ? 'End break' : 'Start break') + '</button>' +
         '<button class="btn btn-danger" id="out">Clock out</button></div>'
-        : '<button class="btn btn-primary" id="in">Clock in</button>') +
-      '</div>' +
-      (done.length ? '<div class="card" style="margin-top:1rem"><h3>Finished today</h3><ul class="list">' +
-        done.map(x => '<li>' + esc(fmtTime(x.in)) + ' – ' + esc(fmtTime(x.out)) + ' · ' + num(hrsOf(x.in, x.out)) + ' h</li>').join('') + '</ul></div>' : '');
+      : '<button class="btn btn-primary" id="in">Clock in</button>';
+
+    el.innerHTML = '<div class="card center"><h2>Time clock</h2><p class="muted">' + esc(fmtLong(t)) + '</p>' +
+      '<div class="bigclock" id="clk">' + (p ? esc(p.in) : '—') + '</div>' + controls + '</div>' + past;
 
     const tick = setInterval(() => {
       const c = $('#clk');
@@ -420,19 +438,22 @@ VIEWS.timesheets = {
     const rows = DB.punches.filter(p => days.includes(p.date)).sort((a, b) => a.date.localeCompare(b.date));
     const total = rows.reduce((n, p) => n + (p.out ? hrsOf(p.in, p.out) : 0), 0);
 
+    const body = rows.length
+      ? rows.map(p => {
+          const e = DB.users.find(x => x.id === p.empId);
+          return '<tr><td>' + esc(fullName(e)) + '</td><td>' + esc(fmtDate(p.date)) + '</td><td>' + esc(fmtTime(p.in)) +
+            '</td><td>' + (p.out ? esc(fmtTime(p.out)) : '—') + '</td><td>' + (p.out ? num(hrsOf(p.in, p.out)) : '—') +
+            '</td><td><span class="pill ' + esc(p.status) + '">' + esc(p.status) + '</span></td>' +
+            '<td><button class="btn btn-sm" data-ap="' + p.id + '">' + (p.status === 'approved' ? 'Undo' : 'Approve') + '</button></td></tr>';
+        }).join('')
+      : '<tr><td colspan="7" class="empty">No entries this week.</td></tr>';
+
     el.innerHTML = '<div class="spread"><h2>Timesheets</h2><div class="row">' +
       '<button class="btn btn-sm" id="prev">‹</button><strong>' + esc(fmtDate(days[0])) + ' – ' + esc(fmtDate(days[6])) + '</strong>' +
       '<button class="btn btn-sm" id="next">›</button>' +
       '<button class="btn btn-sm btn-primary" id="all">Approve all</button></div></div>' +
       '<div class="tablewrap" style="margin-top:.75rem"><table><thead><tr><th>Employee</th><th>Date</th><th>In</th><th>Out</th><th>Hours</th><th>Status</th><th></th></tr></thead><tbody>' +
-      (rows.length ? rows.map(p => {
-        const e = DB.users.find(x => x.id === p.empId);
-        return '<tr><td>' + esc(fullName(e)) + '</td><td>' + esc(fmtDate(p.date)) + '</td><td>' + esc(fmtTime(p.in)) +
-          '</td><td>' + (p.out ? esc(fmtTime(p.out)) : '—') + '</td><td>' + (p.out ? num(hrsOf(p.in, p.out)) : '—') +
-          '</td><td><span class="pill ' + esc(p.status) + '">' + esc(p.status) + '</span></td>' +
-          '<td><button class="btn btn-sm" data-ap="' + p.id + '">' + (p.status === 'approved' ? 'Undo' : 'Approve') + '</button></td></tr>';
-      }).join('') : '<tr><td colspan="7" class="empty">No entries this week.</td></tr>') +
-      '</tbody></table></div><p class="muted" style="margin-top:.5rem">Total ' + num(total) + ' hours.</p>';
+      body + '</tbody></table></div><p class="muted" style="margin-top:.5rem">Total ' + num(total) + ' hours.</p>';
 
     $('#prev').onclick = () => location.hash = '#/timesheets/' + addDays(anchor, -7);
     $('#next').onclick = () => location.hash = '#/timesheets/' + addDays(anchor, 7);
@@ -451,17 +472,27 @@ VIEWS.timesheets = {
 VIEWS.timeoff = {
   render(el, u) {
     const mine = DB.timeoff.filter(r => r.empId === u.id);
-    const all = can(u, 'timeoff') ? DB.timeoff : [];
-    el.innerHTML = '<div class="spread"><h2>Time off</h2><button class="btn btn-primary" id="req">Request time off</button></div>' +
-      '<div class="card" style="margin-top:.75rem"><h3>My requests</h3>' +
-      (mine.length ? '<ul class="list">' + mine.map(r => '<li><span>' + esc(fmtDate(r.from)) + ' – ' + esc(fmtDate(r.to)) + '<br><small class="muted">' + esc(r.type) + '</small></span><span class="pill ' + (r.status === 'approved' ? 'published' : r.status === 'denied' ? 'bad' : 'pending') + '">' + esc(r.status) + '</span></li>').join('') + '</ul>' : '<p class="muted">Nothing requested.</p>') +
-      '</div>' +
-      (all.length ? '<div class="card" style="margin-top:1rem"><h3>All requests</h3><ul class="list">' +
-        all.filter(r => r.status === 'pending').map(r => {
+    const waiting = can(u, 'timeoff') ? DB.timeoff.filter(r => r.status === 'pending') : [];
+
+    const mineList = mine.length
+      ? '<ul class="list">' + mine.map(r => '<li><span>' + esc(fmtDate(r.from)) + ' – ' + esc(fmtDate(r.to)) +
+        '<br><small class="muted">' + esc(r.type) + '</small></span><span class="pill ' +
+        (r.status === 'approved' ? 'published' : r.status === 'denied' ? 'bad' : 'pending') + '">' + esc(r.status) + '</span></li>').join('') + '</ul>'
+      : '<p class="muted">Nothing requested.</p>';
+
+    const waitList = waiting.length
+      ? '<div class="card" style="margin-top:1rem"><h3>All requests</h3><ul class="list">' +
+        waiting.map(r => {
           const e = DB.users.find(x => x.id === r.empId);
-          return '<li><span><b>' + esc(fullName(e)) + '</b><br>' + esc(fmtDate(r.from)) + ' – ' + esc(fmtDate(r.to)) + ' · ' + esc(r.type) + '</span>' +
-            '<span class="row"><button class="btn btn-sm" data-yes="' + r.id + '">Approve</button><button class="btn btn-sm" data-no="' + r.id + '">Deny</button></span></li>';
-        }).join('') || '<li class="muted">No pending requests.</li>') + '</ul></div>' : '');
+          return '<li><span><b>' + esc(fullName(e)) + '</b><br>' + esc(fmtDate(r.from)) + ' – ' + esc(fmtDate(r.to)) +
+            ' · ' + esc(r.type) + '</span><span class="row">' +
+            '<button class="btn btn-sm" data-yes="' + r.id + '">Approve</button>' +
+            '<button class="btn btn-sm" data-no="' + r.id + '">Deny</button></span></li>';
+        }).join('') + '</ul></div>'
+      : '';
+
+    el.innerHTML = '<div class="spread"><h2>Time off</h2><button class="btn btn-primary" id="req">Request time off</button></div>' +
+      '<div class="card" style="margin-top:.75rem"><h3>My requests</h3>' + mineList + '</div>' + waitList;
 
     $('#req').onclick = () => modal('Request time off',
       '<div class="row"><div class="field" style="flex:1"><label>From</label><input type="date" id="r1" value="' + todayISO() + '"></div>' +
@@ -478,6 +509,7 @@ VIEWS.timeoff = {
     $$('[data-no]', el).forEach(b => b.onclick = () => set(b.dataset.no, 'denied'));
     function set(id, s) {
       const r = DB.timeoff.find(x => x.id === id);
+      if (!r) return;
       r.status = s; saveDB(); toast('Request ' + s + '.'); render();
     }
   }
@@ -485,11 +517,14 @@ VIEWS.timeoff = {
 
 VIEWS.announce = {
   render(el, u) {
+    const list = DB.announce.length
+      ? DB.announce.map(a => '<li><span>' + esc(a.text) + '<br><small class="muted">' + esc(a.by) + ' · ' + esc(timeAgo(a.at)) + '</small></span></li>').join('')
+      : '<li class="muted">Nothing posted yet.</li>';
+
     el.innerHTML = '<h2>Announcements</h2>' +
       (can(u, 'announce') ? '<div class="card"><textarea id="txt" placeholder="Message the whole team"></textarea><button class="btn btn-primary" id="post" style="margin-top:.5rem">Post to everyone</button></div>' : '') +
-      '<div class="card" style="margin-top:1rem"><ul class="list">' +
-      (DB.announce.length ? DB.announce.map(a => '<li><span>' + esc(a.text) + '<br><small class="muted">' + esc(a.by) + ' · ' + esc(timeAgo(a.at)) + '</small></span></li>').join('') : '<li class="muted">Nothing posted yet.</li>') +
-      '</ul></div>';
+      '<div class="card" style="margin-top:1rem"><ul class="list">' + list + '</ul></div>';
+
     if ($('#post')) $('#post').onclick = () => {
       const v = $('#txt').value.trim();
       if (!v) return;
@@ -503,13 +538,15 @@ VIEWS.settings = {
   guard: u => can(u, 'settings'),
   render(el, u) {
     const s = settings();
+    const weekOpts = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+      .map((d, i) => '<option value="' + i + '"' + (s.weekStart === i ? ' selected' : '') + '>' + d + '</option>').join('');
+
     el.innerHTML = '<h2>Settings</h2><div class="card">' +
       '<div class="field"><label>Business name</label><input id="s1" value="' + esc(s.biz) + '"></div>' +
       '<div class="field"><label>Logo</label><div class="row"><img src="' + esc(logo()) + '" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover">' +
       '<input type="file" id="s2" accept="image/*" style="max-width:220px"></div></div>' +
-      '<div class="row"><div class="field" style="flex:1"><label>Week starts</label><select id="s3">' +
-      ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => '<option value="' + i + '"' + (s.weekStart === i ? ' selected' : '') + '>' + d + '</option>').join('') +
-      '</select></div><div class="field" style="flex:1"><label>Clock format</label><select id="s4">' +
+      '<div class="row"><div class="field" style="flex:1"><label>Week starts</label><select id="s3">' + weekOpts + '</select></div>' +
+      '<div class="field" style="flex:1"><label>Clock format</label><select id="s4">' +
       '<option value="12"' + (s.timeFormat === '12' ? ' selected' : '') + '>1:32 PM</option>' +
       '<option value="24"' + (s.timeFormat === '24' ? ' selected' : '') + '>13:32</option></select></div></div>' +
       '<div class="row"><div class="field" style="flex:1"><label>Daily overtime after (h)</label><input id="s5" type="number" value="' + esc(s.otDaily) + '"></div>' +
@@ -646,12 +683,13 @@ function render() {
 
   const r = route()[0] || 'dashboard';
   const pending = can(u, 'timesheets') ? DB.punches.filter(p => p.status === 'pending').length : 0;
+  const links = NAV.map(([id, label, ic]) => '<a class="navlink' + (r === id ? ' active' : '') + '" href="#/' + id + '">' +
+    '<span class="ic">' + ic + '</span>' + esc(label) +
+    (id === 'timesheets' && pending ? '<span class="badge">' + pending + '</span>' : '') + '</a>').join('');
 
   app.innerHTML = '<div class="shell"><nav class="sidebar" id="sb">' +
     '<div class="brand"><img class="mark" src="' + esc(logo()) + '" alt=""><span>' + esc(settings().biz) + '</span></div>' +
-    NAV.map(([id, label, ic]) => '<a class="navlink' + (r === id ? ' active' : '') + '" href="#/' + id + '">' +
-      '<span class="ic">' + ic + '</span>' + esc(label) +
-      (id === 'timesheets' && pending ? '<span class="badge">' + pending + '</span>' : '') + '</a>').join('') +
+    links +
     '</nav><div class="main"><div class="topbar"><button class="btn btn-sm hamburger" id="hbg" aria-label="Menu">☰</button>' +
     '<span class="bizname">' + esc(settings().biz) + '</span><span style="flex:1"></span>' + avatar(u) + '</div>' +
     '<div class="content" id="content"></div></div></div>';
