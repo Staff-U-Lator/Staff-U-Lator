@@ -153,15 +153,35 @@ table.sched td.today{background:color-mix(in srgb, var(--brand-soft) 45%, transp
 .foot-inner li{margin-bottom:.25rem}
 .foot-meta{margin-top:1.5rem;color:var(--muted);font-size:.8rem}
 
+/* ---------- help chat ---------- */
+.help-fab{position:fixed;right:1rem;bottom:1rem;width:52px;height:52px;border-radius:50%;background:var(--brand);border:0;color:#fff;font-size:1.4rem;font-weight:800;box-shadow:var(--shadow);z-index:290;display:grid;place-items:center;padding:0}
+.help-fab:hover{filter:brightness(1.08);color:#fff}
+.help-panel{position:fixed;right:1rem;bottom:4.6rem;width:min(390px,calc(100vw - 2rem));height:min(72vh,620px);background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);z-index:295;display:flex;flex-direction:column;overflow:hidden}
+.help-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.7rem .8rem;border-bottom:1px solid var(--line)}
+.help-head strong{font-size:.95rem}
+.help-msgs{flex:1;overflow-y:auto;padding:.8rem;display:flex;flex-direction:column;gap:.6rem}
+.help-bot,.help-me{max-width:88%;padding:.55rem .7rem;border-radius:12px;font-size:.88rem}
+.help-bot{background:var(--bg);border:1px solid var(--line)}
+.help-me{align-self:flex-end;background:var(--brand-soft);border:1px solid var(--brand);color:var(--brand-ink)}
+.help-bot p:last-child,.help-bot ul:last-child,.help-bot ol:last-child{margin-bottom:0}
+.help-bot ol,.help-bot ul{padding-left:1.1rem;margin:.3rem 0}
+.help-bot li{margin-bottom:.25rem}
+.help-chips{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.5rem}
+.help-chip{font-size:.78rem;padding:.28rem .55rem;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:600}
+.help-form{display:flex;gap:.4rem;padding:.6rem;border-top:1px solid var(--line)}
+.help-form input{flex:1}
+.help-foot{font-size:.7rem;color:var(--muted);padding:0 .7rem .5rem}
+
 @media (max-width:900px){
   .shell{grid-template-columns:1fr}
   .sidebar{position:fixed;left:0;top:0;bottom:0;width:265px;transform:translateX(-100%);transition:transform .2s;height:100dvh}
   .sidebar.open{transform:none;box-shadow:0 0 0 100vmax rgba(15,23,42,.5)}
   .hamburger{display:inline-flex}
   .content{padding:1rem .75rem 5rem}
+  .help-panel{right:.5rem;left:.5rem;width:auto;bottom:4.4rem;height:min(78vh,640px)}
 }
 @media print{
-  .sidebar,.topbar,.no-print,.toasts,.banner,.site-foot{display:none !important}
+  .sidebar,.topbar,.no-print,.toasts,.banner,.site-foot,.help-fab,.help-panel{display:none !important}
   .shell{grid-template-columns:1fr}
   .content{padding:0;max-width:none}
   .card,.tablewrap{box-shadow:none;border-color:#999}
