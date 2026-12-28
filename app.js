@@ -1,4 +1,11 @@
 'use strict';
+window.addEventListener('error', e => {
+  const d = document.createElement('div');
+  d.className = 'banner bad';
+  d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;margin:0;border-radius:0';
+  d.textContent = 'Error: ' + e.message + ' — line ' + e.lineno;
+  document.body.append(d);
+});
 /* Staff-U-Lator — local-first workforce management.
    All data lives in this browser. Export a backup from Settings. */
 
