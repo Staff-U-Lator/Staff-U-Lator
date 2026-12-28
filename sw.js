@@ -1,5 +1,5 @@
-const CACHE = 'staffulator-v4';
-const ASSETS = ['./', './index.html', './app.css', './app.js', './theme-init.js',
+const CACHE = 'staffulator-v5';
+const ASSETS = ['./', './index.html', './app.css', './app.js', './help.js', './theme-init.js',
   './manifest.webmanifest', './icon-1024.png', './icon-maskable-1024.png', './mark.png'];
 
 self.addEventListener('install', e => {
