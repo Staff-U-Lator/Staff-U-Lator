@@ -75,6 +75,56 @@ function blankDB(biz) {
   };
 }
 
+/* ===================== demo ===================== */
+async function loadDemo() {
+  if (DB && !confirm('Load the demo business? Anything in this browser now is replaced.')) return;
+  const wk = startOfWeek(todayISO(), 1);
+  const mk = async (first, last, email, role, rate, perms) => {
+    const u = { id: uid('u'), firstName: first, lastName: last, email, role, rate, perms: perms || {} };
+    await setPassword(u, 'demo1234');
+    return u;
+  };
+  const owner = await mk('Alex', 'Rivera', 'owner@demo.test', 'owner', 0);
+  const mgr = await mk('Priya', 'Shah', 'manager@demo.test', 'manager', 21, { employees: true, schedule: true, timeoff: true, timesheets: true, announce: true });
+  const m1 = await mk('Marcus', 'Bell', 'marcus@demo.test', 'employee', 17);
+  const m2 = await mk('Dana', 'Kim', 'dana@demo.test', 'employee', 16.5);
+  const m3 = await mk('Luis', 'Ortiz', 'luis@demo.test', 'employee', 16);
+
+  const shifts = [];
+  const add = (empId, day, start, end, pos) => shifts.push({
+    id: uid('s'), empId, date: addDays(wk, day), start, end, pos, note: '', status: 'published'
+  });
+  add(m1.id, 0, '09:00', '17:00', 'Line cook');
+  add(m2.id, 0, '11:00', '19:00', 'Server');
+  add(m3.id, 1, '08:00', '14:00', 'Prep');
+  add(m1.id, 1, '16:00', '22:00', 'Line cook');
+  add(null, 2, '10:00', '18:00', 'Server');
+  add(m2.id, 3, '12:00', '20:00', 'Server');
+  add(null, 4, '17:00', '23:00', 'Bar');
+  add(m3.id, 4, '17:00', '23:00', 'Bar');
+  add(m1.id, 5, '10:00', '18:00', 'Line cook');
+  add(m2.id, 6, '10:00', '16:00', 'Server');
+
+  DB = {
+    settings: { biz: 'Bluebird Diner (demo)', weekStart: 1, timeFormat: '12', otDaily: 8, otDouble: 12, autoLock: 15, logo: '', demo: true },
+    users: [owner, mgr, m1, m2, m3],
+    shifts,
+    punches: [
+      { id: uid('p'), empId: m1.id, date: addDays(todayISO(), -1), in: '09:02', out: '17:05', breaks: [], status: 'approved' },
+      { id: uid('p'), empId: m2.id, date: todayISO(), in: '11:00', out: '', breaks: [], status: 'pending' }
+    ],
+    timeoff: [{ id: uid('t'), empId: m3.id, from: addDays(todayISO(), 8), to: addDays(todayISO(), 10), type: 'Vacation', status: 'pending' }],
+    announce: [{ id: uid('n'), at: Date.now() - 3600e3, by: 'Priya Shah', text: 'Stock take Saturday at 4pm. Two people needed.' }],
+    activity: []
+  };
+  saveDB();
+  startSession(owner.id);
+  idleAt = Date.now();
+  location.hash = '#/dashboard';
+  render();
+  toast('Demo loaded. You are logged in as the owner.');
+}
+
 /* ===================== passwords ===================== */
 const enc = new TextEncoder();
 const salt = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -173,7 +223,11 @@ VIEWS.dashboard = {
         '</ul></div>'
       : '';
 
-    el.innerHTML =
+    const demoNote = settings().demo
+      ? '<div class="banner warn">This is the demo business. Erase it in Settings when you are ready to start your own.</div>'
+      : '';
+
+    el.innerHTML = demoNote +
       '<div class="banner info">Today is ' + esc(fmtLong(t)) + '. Welcome back, ' + esc(u.firstName || u.email) + '.</div>' +
       '<div class="grid3">' +
         '<div class="stat"><div class="k">On the clock now</div><div class="v">' + clockedIn.length + '</div></div>' +
@@ -555,6 +609,8 @@ VIEWS.settings = {
       '<button class="btn btn-primary" id="save">Save settings</button></div>' +
       '<div class="card" style="margin-top:1rem"><h3>Backup</h3><p class="muted">Everything lives in this browser. Download a backup weekly.</p>' +
       '<div class="row"><button class="btn" id="dl">Download backup</button><input type="file" id="up" accept=".json" style="max-width:220px"></div></div>' +
+      '<div class="card" style="margin-top:1rem"><h3>Demo</h3><p class="muted">Load a sample diner to look around. It replaces what is in this browser.</p>' +
+      '<button class="btn" id="demo">Load demo business</button></div>' +
       '<div class="card" style="margin-top:1rem"><h3>Danger zone</h3><button class="btn btn-danger" id="erase">Erase all business data</button></div>';
 
     $('#save').onclick = () => {
@@ -593,6 +649,7 @@ VIEWS.settings = {
       };
       r.readAsText(f);
     };
+    $('#demo').onclick = loadDemo;
     $('#erase').onclick = () => {
       if (!confirm('Delete all employees, shifts, hours and messages? Your login survives.')) return;
       const keep = DB.users.filter(x => x.role === 'owner');
@@ -627,7 +684,8 @@ function renderWelcome(app) {
     '<div class="field"><label>Email</label><input id="w3" type="email" placeholder="you@example.com"></div>' +
     '<div class="field"><label>Password (8+ characters)</label><input id="w4" type="password"></div>' +
     '<button class="btn btn-primary" id="go" style="width:100%">Create business</button>' +
-    '<p class="muted" style="margin-top:.75rem;font-size:.8rem">Already have a backup file? Create the business, then restore it in Settings.</p></div></div>';
+    '<button class="btn" id="demo" style="width:100%;margin-top:.5rem">Load demo business</button>' +
+    '<p class="muted" style="margin-top:.75rem;font-size:.8rem">The demo is a sample diner you can poke at before committing.</p></div></div>';
   $('#go').onclick = async () => {
     const biz = $('#w1').value.trim(), name = $('#w2').value.trim(), email = $('#w3').value.trim().toLowerCase(), pw = $('#w4').value;
     if (!biz || !name || !email) return toast('Fill in every field.', 'warn');
@@ -641,6 +699,7 @@ function renderWelcome(app) {
     location.hash = '#/dashboard';
     render();
   };
+  $('#demo').onclick = loadDemo;
 }
 
 function renderLogin(app) {
@@ -648,7 +707,8 @@ function renderLogin(app) {
     '<h1>' + esc(settings().biz) + '</h1><p class="muted">Log in to continue.</p>' +
     '<div class="field"><label>Email</label><input id="l1" type="email" autocomplete="username"></div>' +
     '<div class="field"><label>Password</label><input id="l2" type="password" autocomplete="current-password"></div>' +
-    '<button class="btn btn-primary" id="go" style="width:100%">Log in</button></div></div>';
+    '<button class="btn btn-primary" id="go" style="width:100%">Log in</button>' +
+    '<button class="btn" id="demo" style="width:100%;margin-top:.5rem">Load demo business</button></div></div>';
   const submit = async () => {
     const email = $('#l1').value.trim().toLowerCase(), pw = $('#l2').value;
     const u = DB.users.find(x => x.email === email && !x.disabled);
@@ -660,6 +720,7 @@ function renderLogin(app) {
   };
   $('#go').onclick = submit;
   $('#l2').onkeydown = e => { if (e.key === 'Enter') submit(); };
+  $('#demo').onclick = loadDemo;
 }
 
 /* ===================== shell ===================== */
