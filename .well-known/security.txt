@@ -1,0 +1,4 @@
+Contact: mailto:support@staff-u-lator.github.io
+Expires: 2027-12-28T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://staff-u-lator.github.io/Staff-U-Lator/.well-known/security.txt
