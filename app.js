@@ -857,4 +857,929 @@ function viewAvailability() {
 function viewTimeOff() {
   const approver = can('approveTimeOff');
   let list = DB.timeOff.slice();
-  if (!approver) list = list.filter(r
+  if (!approver) list = list.filter(r => r.userId === me().id);
+  list.sort((a, c) => c.startDate.localeCompare(a.startDate));
+  const rows = list.map(r => '<tr><td>' + esc(fullName(userById(r.userId))) + '</td><td>' + esc(r.type) + '</td><td>' +
+    fmtDate(r.startDate) + '</td><td>' + fmtDate(r.endDate) + '</td><td>' + esc(r.note || '') + '</td>' +
+    '<td><span class="pill ' + (r.status === 'approved' ? 'pub' : r.status === 'rejected' ? 'bad' : 'pending') + '">' + esc(r.status) + '</span></td>' +
+    '<td class="no-print">' + (approver && r.status === 'pending'
+      ? '<div class="row"><button class="btn btn-sm btn-primary" data-act="decide-off" data-id="' + r.id + '" data-yes="1">Approve</button>' +
+        '<button class="btn btn-sm" data-act="decide-off" data-id="' + r.id + '" data-yes="0">Deny</button></div>'
+      : (!approver && r.status === 'pending' ? '<button class="btn btn-sm" data-act="cancel-off" data-id="' + r.id + '">Cancel</button>' : '')) + '</td></tr>').join('');
+  return '<div class="spread"><div><h1>Time Off</h1><p class="muted">' + list.filter(r => r.status === 'pending').length + ' pending</p></div>' +
+    '<button class="btn btn-primary" data-act="new-timeoff">Request time off</button></div>' +
+    '<div class="tablewrap"><table><thead><tr><th scope="col">Employee</th><th scope="col">Type</th><th scope="col">From</th>' +
+    '<th scope="col">To</th><th scope="col">Note</th><th scope="col">Status</th><th scope="col" class="no-print"></th></tr></thead><tbody>' +
+    (rows || '<tr><td colspan="7" class="empty">No requests.</td></tr>') + '</tbody></table></div>';
+}
+function timeOffModal() {
+  openModal('Request time off',
+    '<form data-form="save-timeoff">' +
+    '<div class="field"><label for="to-type">Type</label><select id="to-type" name="type">' +
+    ['Vacation', 'Sick', 'Personal', 'Unpaid', 'Other'].map(t => '<option>' + t + '</option>').join('') + '</select></div>' +
+    '<div class="grid2"><div class="field"><label for="to-from">From</label><input id="to-from" type="date" name="startDate" value="' + todayISO() + '" required></div>' +
+    '<div class="field"><label for="to-to">To</label><input id="to-to" type="date" name="endDate" value="' + todayISO() + '" required></div></div>' +
+    '<div class="field"><label for="to-note">Note</label><textarea id="to-note" name="note"></textarea></div>' +
+    '<button class="btn btn-primary" type="submit">Submit request</button></form>');
+}
+
+/* ===================== swaps ===================== */
+function viewSwaps() {
+  const u = me();
+  const approver = can('editSchedule');
+  let list = DB.swaps.slice();
+  if (!approver) list = list.filter(s => s.fromUserId === u.id || s.toUserId === u.id);
+  list.sort((a, c) => (c.createdAt || '').localeCompare(a.createdAt || ''));
+  const rows = list.map(s => {
+    const sh = DB.shifts.find(x => x.id === s.shiftId);
+    const mine = s.toUserId === u.id && s.status === 'pending';
+    return '<tr><td>' + (sh ? fmtDate(sh.date) + ' · ' + esc(sh.start) + '–' + esc(sh.end) : '—') + '</td>' +
+      '<td>' + esc(fullName(userById(s.fromUserId))) + ' → ' + esc(fullName(userById(s.toUserId))) + '</td>' +
+      '<td><span class="pill ' + (s.status === 'done' ? 'pub' : s.status === 'rejected' ? 'bad' : 'pending') + '">' + esc(s.status) + '</span></td>' +
+      '<td class="no-print"><div class="row">' +
+      (mine ? '<button class="btn btn-sm btn-primary" data-act="swap-accept" data-id="' + s.id + '">Accept</button>' +
+        '<button class="btn btn-sm" data-act="swap-decline" data-id="' + s.id + '">Decline</button>' : '') +
+      (approver && s.status === 'peer_accepted' ? '<button class="btn btn-sm btn-primary" data-act="swap-approve" data-id="' + s.id + '">Approve</button>' : '') +
+      '</div></td></tr>';
+  }).join('');
+  return '<div class="spread"><div><h1>Shift Swaps</h1><p class="muted">Employee accepts, then a manager approves.</p></div>' +
+    '<button class="btn btn-primary" data-act="new-swap">Request a swap</button></div>' +
+    '<div class="tablewrap"><table><thead><tr><th scope="col">Shift</th><th scope="col">From → To</th><th scope="col">Status</th>' +
+    '<th scope="col" class="no-print"></th></tr></thead><tbody>' +
+    (rows || '<tr><td colspan="4" class="empty">No swap requests.</td></tr>') + '</tbody></table></div>';
+}
+function swapModal(shiftId) {
+  const u = me();
+  const mine = DB.shifts.filter(s => s.userId === u.id && s.date >= todayISO());
+  const opts = mine.map(s => '<option value="' + s.id + '"' + (s.id === shiftId ? ' selected' : '') + '>' +
+    esc(fmtDate(s.date) + ' ' + s.start + '–' + s.end) + '</option>').join('');
+  const peers = bizUsers(true).filter(x => x.id !== u.id).map(x => '<option value="' + x.id + '">' + esc(fullName(x)) + '</option>').join('');
+  openModal('Request a swap',
+    '<form data-form="save-swap"><div class="field"><label for="sw-shift">Your shift</label><select id="sw-shift" name="shiftId">' + opts + '</select></div>' +
+    '<div class="field"><label for="sw-to">Swap with</label><select id="sw-to" name="toUserId">' + peers + '</select></div>' +
+    '<div class="field"><label for="sw-note">Note</label><textarea id="sw-note" name="note"></textarea></div>' +
+    '<button class="btn btn-primary" type="submit">Send request</button></form>');
+}
+
+/* ===================== announcements ===================== */
+function announcementList(limit) {
+  const list = DB.announcements.slice().sort((a, c) => c.at.localeCompare(a.at));
+  const shown = limit ? list.slice(0, 3) : list;
+  if (!shown.length) return '<p class="muted">Nothing posted yet.</p>';
+  return '<ul class="list">' + shown.map(a => '<li><div><strong>' + esc(userById(a.userId) ? fullName(userById(a.userId)) : 'System') +
+    '</strong><div class="muted" style="font-size:.78rem">' + timeAgo(a.at) + '</div><p style="margin:.3rem 0 0">' + esc(a.text) + '</p></div>' +
+    (can('sendAnnouncements') ? '<button class="btn btn-sm" data-act="del-announcement" data-id="' + a.id + '">Delete</button>' : '') + '</li>').join('') + '</ul>';
+}
+function viewAnnouncements() {
+  return '<h1>Announcements</h1>' +
+    (can('sendAnnouncements') ? '<form data-form="save-announcement" class="card" style="margin-bottom:1rem">' +
+      '<div class="field"><label for="an-text">New announcement</label><textarea id="an-text" name="text" required placeholder="Closers: new closing checklist starts Monday."></textarea></div>' +
+      '<button class="btn btn-primary">Post to everyone</button></form>' : '') +
+    announcementList(false);
+}
+
+/* ===================== messages ===================== */
+let threadWith = null;
+function viewMessages() {
+  const u = me();
+  const peers = bizUsers(true).filter(x => x.id !== u.id);
+  if (!threadWith || !userById(threadWith)) threadWith = peers[0] ? peers[0].id : null;
+  const thread = DB.messages.filter(m => (m.fromUserId === u.id && m.toUserId === threadWith) ||
+    (m.fromUserId === threadWith && m.toUserId === u.id)).sort((a, b) => a.at.localeCompare(b.at));
+  thread.filter(m => m.toUserId === u.id && !m.read).forEach(m => { m.read = true; });
+  const listRows = peers.map(p => {
+    const unread = DB.messages.filter(m => m.fromUserId === p.id && m.toUserId === u.id && !m.read).length;
+    return '<button class="navlink' + (p.id === threadWith ? ' active' : '') + '" data-act="thread" data-id="' + p.id + '" style="width:100%;text-align:left">' +
+      esc(fullName(p)) + (unread ? '<span class="badge">' + unread + '</span>' : '') + '</button>';
+  }).join('');
+  const bubbles = thread.map(m => '<div class="msg' + (m.fromUserId === u.id ? ' mine' : '') + '">' + esc(m.text) +
+    '<div class="muted" style="font-size:.7rem">' + timeAgo(m.at) + '</div></div>').join('');
+  return '<h1>Messages</h1><div class="grid2" style="grid-template-columns:minmax(160px,240px) 1fr">' +
+    '<div class="card tight">' + (listRows || '<p class="muted">No teammates yet.</p>') + '</div>' +
+    '<div class="card"><div class="thread" id="thread">' + (bubbles || '<p class="muted">No messages yet.</p>') + '</div>' +
+    (threadWith ? '<form data-form="send-message" class="row" style="margin-top:.75rem"><input name="text" placeholder="Write a message" required aria-label="Message">' +
+      '<button class="btn btn-primary">Send</button></form>' : '') + '</div></div>';
+}
+
+/* ===================== structure ===================== */
+function viewStructure() {
+  const b = myBiz();
+  const block = (title, key, name) => {
+    const items = b[key] || [];
+    return '<div class="card"><h2 style="font-size:1rem">' + title + '</h2>' +
+      (items.length ? '<ul class="list" style="margin-bottom:.75rem">' + items.map(i =>
+        '<li><span>' + esc(i.name) + '</span><button class="btn btn-sm" data-act="del-struct" data-key="' + key + '" data-id="' + i.id + '">Delete</button></li>').join('') + '</ul>'
+        : '<p class="muted">None yet.</p>') +
+      '<form data-form="add-struct" class="row"><input type="hidden" name="key" value="' + key + '">' +
+      '<input name="name" placeholder="New ' + name + '" required aria-label="New ' + name + '" style="flex:1">' +
+      '<button class="btn btn-sm">Add</button></form></div>';
+  };
+  return '<h1>Departments & Roles</h1><p class="muted">Used for filtering the schedule and grouping reports.</p>' +
+    '<div class="grid2">' + block('Departments', 'departments', 'department') +
+    block('Positions', 'positions', 'position') + block('Locations', 'locations', 'location') + '</div>';
+}
+
+/* ===================== settings ===================== */
+function viewSettings() {
+  const b = myBiz(), s = b.settings;
+  const weekOpts = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    .map((d, i) => '<option value="' + i + '"' + (Number(s.weekStart) === i ? ' selected' : '') + '>' + d + '</option>').join('');
+  return '<h1>Settings</h1>' +
+    '<form data-form="save-settings"><div class="card" style="margin-bottom:1rem"><h2 style="font-size:1rem">Business</h2>' +
+    '<div class="field"><label for="se-name">Business name</label><input id="se-name" name="name" value="' + esc(b.name) + '" required></div>' +
+    '<div class="field"><label for="se-email">Business email</label><input id="se-email" type="email" name="email" value="' + esc(b.email || '') + '"></div>' +
+    '<div class="field"><label for="se-logo">Logo URL or upload</label><input id="se-logo" name="logo" value="' + esc(b.logo || '') + '" placeholder="https://…">' +
+    '<input type="file" accept="image/*" data-act="upload-logo" aria-label="Upload logo" style="margin-top:.4rem"></div></div>' +
+    '<div class="card" style="margin-bottom:1rem"><h2 style="font-size:1rem">Scheduling & pay rules</h2>' +
+    '<div class="grid2"><div class="field"><label for="se-week">Week starts on</label><select id="se-week" name="weekStart">' + weekOpts + '</select></div>' +
+    '<div class="field"><label for="se-warn">Overtime warning at (h/week)</label><input id="se-warn" type="number" min="1" name="otWarn" value="' + esc(s.otWarn) + '"></div></div>' +
+    '<div class="grid2"><div class="field"><label for="se-otd">Daily overtime after (h)</label><input id="se-otd" type="number" min="1" name="otDaily" value="' + esc(s.otDaily) + '"></div>' +
+    '<div class="field"><label for="se-dt">Double time after (h/day)</label><input id="se-dt" type="number" min="1" name="dtAfter" value="' + esc(s.dtAfter) + '"></div></div>' +
+    '<div class="field"><label for="se-cur">Currency</label><input id="se-cur" name="currency" maxlength="3" value="' + esc(s.currency) + '"></div>' +
+    '<button class="btn btn-primary">Save settings</button></div></form>' +
+    '<div class="card" style="margin-bottom:1rem"><h2 style="font-size:1rem">Backup</h2>' +
+    '<p class="muted" style="font-size:.88rem">Data lives in this browser only. Export a JSON backup before clearing site data or switching devices.</p>' +
+    '<div class="row"><button class="btn" data-act="export-json">Download backup</button>' +
+    '<label class="btn" style="margin:0">Restore backup<input type="file" accept="application/json" data-act="import-json" class="sr"></label></div></div>' +
+    '<div class="card"><h2 style="font-size:1rem">Danger zone</h2>' +
+    '<p class="muted" style="font-size:.88rem">Deletes every employee, shift, and time entry in this business. Keeps your login.</p>' +
+    '<button class="btn btn-danger" data-act="reset-business">Erase all business data</button></div>';
+}
+
+/* ===================== billing ===================== */
+function viewBilling() {
+  return '<h1>Billing</h1><div class="banner warn">No payment provider is connected yet. Nothing is charged.</div>' +
+    '<div class="grid2"><div class="card"><h2 style="font-size:1rem">Free</h2><p class="muted">Current plan</p>' +
+    '<p>Unlimited employees, scheduling, time clock, timesheets, CSV export.</p></div>' +
+    '<div class="card"><h2 style="font-size:1rem">Paid (planned)</h2><p class="muted">Not live</p>' +
+    '<p>Multi-device sync, email and SMS reminders, payroll file exports.</p></div></div>';
+}
+
+/* ===================== audit ===================== */
+function viewAudit() {
+  const list = DB.audit.slice().sort((a, b) => b.at.localeCompare(a.at)).slice(0, 300);
+  const rows = list.map(a => '<tr><td>' + timeAgo(a.at) + '</td><td>' + esc(fullName(userById(a.userId))) + '</td><td>' +
+    esc(a.action) + '</td><td>' + esc(a.detail) + '</td></tr>').join('');
+  return '<div class="spread"><div><h1>Activity Log</h1><p class="muted">Last 300 actions</p></div>' +
+    '<button class="btn btn-sm" data-act="export-audit">Export CSV</button></div>' +
+    '<div class="tablewrap"><table><thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th>' +
+    '<th scope="col">Detail</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4" class="empty">No activity yet.</td></tr>') + '</tbody></table></div>';
+}
+
+/* ===================== notifications ===================== */
+function viewNotifications() {
+  const u = me();
+  const list = DB.notifications.filter(n => n.userId === u.id).sort((a, b) => b.at.localeCompare(a.at));
+  const rows = list.map(n => '<li><div><p style="margin:0">' + esc(n.text) + '</p>' +
+    '<div class="muted" style="font-size:.75rem">' + timeAgo(n.at) + '</div></div>' +
+    (n.read ? '' : '<button class="btn btn-sm" data-act="read-note" data-id="' + n.id + '">Mark read</button>') + '</li>').join('');
+  return '<div class="spread"><div><h1>Notifications</h1><p class="muted">' + unreadCount() + ' unread</p></div>' +
+    '<button class="btn btn-sm" data-act="read-all">Mark all read</button></div>' +
+    (rows ? '<ul class="list">' + rows + '</ul>' : '<p class="muted">Nothing here.</p>');
+}
+
+/* ===================== account ===================== */
+function viewAccount() {
+  const u = me();
+  return '<h1>My Account</h1>' +
+    '<form data-form="save-profile"><div class="card" style="margin-bottom:1rem"><h2 style="font-size:1rem">Profile</h2>' +
+    '<div class="grid2"><div class="field"><label for="ac-fn">First name</label><input id="ac-fn" name="firstName" value="' + esc(u.firstName) + '" required></div>' +
+    '<div class="field"><label for="ac-ln">Last name</label><input id="ac-ln" name="lastName" value="' + esc(u.lastName) + '" required></div></div>' +
+    '<div class="field"><label for="ac-em">Email</label><input id="ac-em" type="email" name="email" value="' + esc(u.email) + '" required></div>' +
+    '<div class="field"><label for="ac-av">Photo URL or upload</label><input id="ac-av" name="avatar" value="' + esc(u.avatar || '') + '">' +
+    '<input type="file" accept="image/*" data-act="upload-avatar" aria-label="Upload photo" style="margin-top:.4rem"></div>' +
+    '<button class="btn btn-primary">Save profile</button></div></form>' +
+    '<form data-form="change-pw"><div class="card" style="margin-bottom:1rem"><h2 style="font-size:1rem">Password</h2>' +
+    '<div class="field"><label for="ac-old">Current password</label><input id="ac-old" type="password" name="oldPw" required autocomplete="current-password"></div>' +
+    '<div class="field"><label for="ac-new">New password</label><input id="ac-new" type="password" name="newPw" minlength="8" required autocomplete="new-password"></div>' +
+    '<button class="btn btn-primary">Change password</button></div></form>' +
+    '<div class="card" style="margin-bottom:1rem"><h2 style="font-size:1rem">Recovery code</h2>' +
+    '<p class="muted" style="font-size:.88rem">' + (u.recoveryHash ? 'A code is set. Regenerating invalidates the old one.' : 'No recovery code set yet.') + '</p>' +
+    '<button class="btn" data-act="regen-recovery">Generate new code</button></div>' +
+    '<div class="card"><h2 style="font-size:1rem">Appearance</h2>' +
+    '<button class="btn" data-act="theme">Switch to ' + (currentTheme() === 'dark' ? 'light' : 'dark') + ' theme</button></div>';
+}
+
+/* ===================== route table ===================== */
+route(/^#\/dashboard$/, ['owner', 'manager', 'employee'], viewDashboard);
+route(/^#\/schedule$/, ['owner', 'manager'], viewSchedule);
+route(/^#\/my-schedule$/, ['owner', 'manager', 'employee'], viewMySchedule);
+route(/^#\/clock$/, ['owner', 'manager', 'employee'], viewClock);
+route(/^#\/timesheets$/, ['owner', 'manager', 'employee'], viewTimesheets);
+route(/^#\/payroll$/, ['owner', 'manager'], viewPayroll);
+route(/^#\/reports$/, ['owner', 'manager'], viewReports);
+route(/^#\/employees$/, ['owner', 'manager'], viewEmployees);
+route(/^#\/availability$/, ['owner', 'manager', 'employee'], viewAvailability);
+route(/^#\/timeoff$/, ['owner', 'manager', 'employee'], viewTimeOff);
+route(/^#\/swaps$/, ['owner', 'manager', 'employee'], viewSwaps);
+route(/^#\/announcements$/, ['owner', 'manager', 'employee'], viewAnnouncements);
+route(/^#\/messages$/, ['owner', 'manager', 'employee'], viewMessages);
+route(/^#\/structure$/, ['owner', 'manager'], viewStructure);
+route(/^#\/settings$/, ['owner', 'manager'], viewSettings);
+route(/^#\/billing$/, ['owner', 'manager'], viewBilling);
+route(/^#\/audit$/, ['owner', 'manager'], viewAudit);
+route(/^#\/notifications$/, ['owner', 'manager', 'employee'], viewNotifications);
+route(/^#\/account$/, ['owner', 'manager', 'employee'], viewAccount);
+
+/* ===================== seed ===================== */
+async function seedDemo() {
+  const salt = newSalt();
+  const hash = await hashPw('demo1234', salt);
+  const bizId = uid('b');
+  const mk = (name, arr) => arr.map(n => ({ id: uid('x'), name: n }));
+  const departments = mk('d', ['Front of House', 'Kitchen']);
+  const positions = mk('p', ['Server', 'Cook', 'Host']);
+  const locations = mk('l', ['Main Street']);
+  DB = blankDB();
+  DB.businesses.push({ id: bizId, name: 'Harbor Street Diner', email: 'owner@demo.test',
+    departments, positions, locations, settings: blankSettings() });
+  const owner = { id: uid('u'), businessId: bizId, firstName: 'Dana', lastName: 'Reed', email: 'owner@demo.test',
+    empNo: '001', role: 'owner', perms: {}, payRate: 30, active: true, availability: [],
+    departmentId: departments[0].id, positionId: positions[0].id, locationId: locations[0].id,
+    pwSalt: salt, pwHash: hash, recoveryHash: null, createdAt: new Date().toISOString() };
+  DB.users.push(owner);
+  const staff = [
+    { firstName: 'Miles', lastName: 'Okafor', empNo: '002', role: 'manager', payRate: 24, perms: { editSchedule: true, approveTimeOff: true, approveTimesheets: true } },
+    { firstName: 'Priya', lastName: 'Raman', empNo: '003', role: 'employee', payRate: 18 },
+    { firstName: 'Tobias', lastName: 'Vega', empNo: '004', role: 'employee', payRate: 17.5 }
+  ];
+  for (const s of staff) {
+    const salt2 = newSalt();
+    DB.users.push(Object.assign({ id: uid('u'), businessId: bizId, email: s.firstName.toLowerCase() + '@demo.test',
+      active: true, availability: [], departmentId: departments[0].id, positionId: positions[0].id,
+      locationId: locations[0].id, pwSalt: salt2, pwHash: await hashPw('demo1234', salt2),
+      recoveryHash: null, createdAt: new Date().toISOString() }, s));
+  }
+  const t = todayISO();
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(startOfWeek(t, 1), i);
+    DB.shifts.push({ id: uid('s'), businessId: bizId, userId: DB.users[1 + (i % 3)].id, date: d,
+      start: i % 2 ? '16:00' : '09:00', end: i % 2 ? '22:00' : '15:00', positionId: positions[0].id,
+      departmentId: departments[0].id, locationId: locations[0].id, note: '', status: 'published', ack: false, createdAt: new Date().toISOString() });
+  }
+  DB.announcements.push({ id: uid('an'), businessId: bizId, userId: owner.id,
+    text: 'Welcome to Staff-U-Lator. Publish a week from the Schedule page to notify the team.', at: new Date().toISOString() });
+  SESSION = owner.id;
+  writeSession(owner.id);
+  save();
+  go('#/dashboard');
+  render();
+  toast('Demo business loaded. Log in as owner@demo.test / demo1234.');
+}
+
+/* ===================== auth actions ===================== */
+async function doLogin(email, pw) {
+  const e = String(email).trim().toLowerCase();
+  const u = DB.users.find(x => x.email.toLowerCase() === e);
+  if (!u) { toast('No account with that email.', 'bad'); return; }
+  if (!u.active) { toast('That account is deactivated.', 'bad'); return; }
+  const h = await hashPw(pw, u.pwSalt);
+  if (h !== u.pwHash) { toast('Wrong password.', 'bad'); return; }
+  writeSession(u.id);
+  audit('Signed in', '');
+  save();
+  go('#/dashboard');
+  render();
+}
+async function doSignup(fd) {
+  const email = String(fd.email).trim().toLowerCase();
+  if (DB.users.some(u => u.email.toLowerCase() === email)) { toast('That email is already used.', 'bad'); return; }
+  const salt = newSalt();
+  const recovery = newRecovery();
+  const bizId = uid('b');
+  const mk = (arr) => arr.map(n => ({ id: uid('x'), name: n }));
+  DB.businesses.push({ id: bizId, name: fd.bizName, email,
+    departments: mk(['General']), positions: mk(['Staff']), locations: mk(['Main']),
+    settings: blankSettings() });
+  const b = DB.businesses[DB.businesses.length - 1];
+  const owner = { id: uid('u'), businessId: bizId, firstName: fd.firstName, lastName: fd.lastName,
+    email, empNo: '001', role: 'owner', perms: {}, payRate: 0, active: true, availability: [],
+    departmentId: b.departments[0].id, positionId: b.positions[0].id, locationId: b.locations[0].id,
+    pwSalt: salt, pwHash: await hashPw(fd.password, salt),
+    recoveryHash: await hashPw(recovery, salt), createdAt: new Date().toISOString() };
+  DB.users.push(owner);
+  SESSION = owner.id;
+  writeSession(owner.id);
+  save();
+  go('#/dashboard');
+  render();
+  openModal('Save your recovery code',
+    '<p>Write this down. It is the only way back in if you forget your password.</p>' +
+    '<p class="bigclock" style="font-size:1.5rem">' + esc(recovery) + '</p>' +
+    '<p class="muted" style="font-size:.85rem">It will not be shown again.</p>' +
+    '<button class="btn btn-primary" data-act="close-modal">I saved it</button>');
+}
+async function doRecover(fd) {
+  const e = String(fd.email).trim().toLowerCase();
+  const u = DB.users.find(x => x.email.toLowerCase() === e);
+  if (!u || !u.recoveryHash) { toast('No recovery code on file for that email.', 'bad'); return; }
+  const h = await hashPw(String(fd.code).trim().toUpperCase(), u.pwSalt);
+  if (h !== u.recoveryHash) { toast('That code does not match.', 'bad'); return; }
+  u.pwSalt = newSalt();
+  u.pwHash = await hashPw(fd.password, u.pwSalt);
+  u.recoveryHash = null;
+  save();
+  closeModal();
+  toast('Password reset. Log in with the new one.');
+  go('#/login');
+  render();
+}
+
+/* ===================== form handling ===================== */
+const FORMS = {
+  login: fd => doLogin(fd.email, fd.password),
+  signup: fd => doSignup(fd),
+  recover: fd => doRecover(fd),
+
+  'save-shift': fd => {
+    const b = myBiz();
+    const id = fd.id || '';
+    const repeat = Number(fd.repeat) || 1;
+    const base = { userId: fd.userId || '', date: fd.date, start: fd.start, end: fd.end,
+      positionId: fd.positionId || '', departmentId: fd.departmentId || '',
+      locationId: fd.locationId || (b.locations[0] && b.locations[0].id) || '', note: fd.note || '' };
+    if (id) {
+      const s = DB.shifts.find(x => x.id === id);
+      Object.assign(s, base);
+      audit('Edited shift', base.date + ' ' + base.start);
+    } else {
+      for (let i = 0; i < repeat; i++) {
+        DB.shifts.push(Object.assign({}, base, { id: uid('s'), businessId: b.id,
+          date: addDays(base.date, i * 7), status: 'draft', ack: false, createdAt: new Date().toISOString() }));
+      }
+      audit('Added shift', base.date + ' ' + base.start);
+    }
+    save(); closeModal(); render(); toast('Shift saved.');
+  },
+
+  'save-employee': async fd => {
+    const b = myBiz();
+    const perms = {};
+    ALL_PERMS.forEach(p => { if (fd['perm_' + p]) perms[p] = true; });
+    const email = String(fd.email).trim().toLowerCase();
+    if (DB.users.some(u => u.email.toLowerCase() === email && u.id !== fd.id)) { toast('Email already used.', 'bad'); return; }
+    if (fd.id) {
+      const u = userById(fd.id);
+      Object.assign(u, { firstName: fd.firstName, lastName: fd.lastName, email, empNo: fd.empNo,
+        payRate: Number(fd.payRate) || 0, departmentId: fd.departmentId, positionId: fd.positionId,
+        locationId: fd.locationId, role: fd.role, perms });
+      audit('Edited employee', fullName(u));
+    } else {
+      const salt = newSalt();
+      const recovery = newRecovery();
+      DB.users.push({ id: uid('u'), businessId: b.id, firstName: fd.firstName, lastName: fd.lastName,
+        email, empNo: fd.empNo, role: fd.role, perms, payRate: Number(fd.payRate) || 0,
+        departmentId: fd.departmentId, positionId: fd.positionId, locationId: fd.locationId,
+        active: true, availability: [], pwSalt: salt, pwHash: await hashPw(fd.password, salt),
+        recoveryHash: await hashPw(recovery, salt), createdAt: new Date().toISOString() });
+      audit('Added employee', fd.firstName + ' ' + fd.lastName);
+      save(); closeModal(); render();
+      openModal('Employee created',
+        '<p>Give these to ' + esc(fd.firstName) + ':</p>' +
+        '<p><strong>Email:</strong> ' + esc(email) + '<br><strong>Temp password:</strong> ' + esc(fd.password) +
+        '<br><strong>Recovery code:</strong> ' + esc(recovery) + '</p>' +
+        '<button class="btn btn-primary" data-act="close-modal">Done</button>');
+      return;
+    }
+    save(); closeModal(); render(); toast('Employee saved.');
+  },
+
+  'save-availability': fd => {
+    const u = userById(fd.userId);
+    u.availability = DAYS.map((n, i) => ({ day: i, off: !!fd['off_' + i], from: fd['from_' + i] || '09:00', to: fd['to_' + i] || '17:00' }));
+    audit('Updated availability', fullName(u));
+    save(); render(); toast('Availability saved.');
+  },
+
+  'save-timeoff': fd => {
+    const u = me();
+    if (fd.endDate < fd.startDate) { toast('End date is before start date.', 'bad'); return; }
+    DB.timeOff.push({ id: uid('t'), businessId: u.businessId, userId: u.id, type: fd.type,
+      startDate: fd.startDate, endDate: fd.endDate, note: fd.note || '', status: 'pending', createdAt: new Date().toISOString() });
+    notifyManagers('timeoff', fullName(u) + ' requested ' + fd.type + ' from ' + fd.startDate);
+    audit('Requested time off', fd.startDate);
+    save(); closeModal(); render(); toast('Request sent.');
+  },
+
+  'save-swap': fd => {
+    const u = me();
+    const shift = DB.shifts.find(s => s.id === fd.shiftId);
+    if (!shift) { toast('Pick a shift.', 'bad'); return; }
+    DB.swaps.push({ id: uid('sw'), businessId: u.businessId, shiftId: fd.shiftId, fromUserId: u.id,
+      toUserId: fd.toUserId, note: fd.note || '', status: 'pending', createdAt: new Date().toISOString() });
+    notify(fd.toUserId, 'swap', fullName(u) + ' wants you to take a shift on ' + shift.date);
+    audit('Requested swap', shift.date);
+    save(); closeModal(); render(); toast('Swap request sent.');
+  },
+
+  'save-announcement': fd => {
+    const u = me();
+    DB.announcements.push({ id: uid('an'), businessId: u.businessId, userId: u.id, text: fd.text, at: new Date().toISOString() });
+    bizUsers(true).filter(x => x.id !== u.id).forEach(x => notify(x.id, 'announcement', 'New announcement from ' + fullName(u)));
+    audit('Posted announcement', fd.text.slice(0, 40));
+    save(); render(); toast('Posted.');
+  },
+
+  'send-message': fd => {
+    const u = me();
+    if (!threadWith) return;
+    DB.messages.push({ id: uid('m'), businessId: u.businessId, fromUserId: u.id, toUserId: threadWith,
+      text: fd.text, at: new Date().toISOString(), read: false });
+    notify(threadWith, 'message', 'Message from ' + fullName(u));
+    save(); render();
+    const th = $('#thread');
+    if (th) th.scrollTop = th.scrollHeight;
+  },
+
+  'save-entry': fd => {
+    const u = me();
+    const userId = fd.userId || u.id;
+    if (fd.id) {
+      const e = DB.timeEntries.find(x => x.id === fd.id);
+      Object.assign(e, { userId, date: fd.date, in: fd.in, out: fd.out || '', approved: false });
+      audit('Edited time entry', fd.date);
+    } else {
+      DB.timeEntries.push({ id: uid('e'), businessId: u.businessId, userId, date: fd.date,
+        in: fd.in, out: fd.out || '', breaks: [], approved: false, createdAt: new Date().toISOString() });
+      audit('Added time entry', fd.date);
+    }
+    save(); closeModal(); render(); toast('Entry saved.');
+  },
+
+  'save-settings': fd => {
+    const b = myBiz();
+    b.name = fd.name;
+    b.email = fd.email;
+    b.logo = fd.logo;
+    b.settings.weekStart = Number(fd.weekStart);
+    b.settings.otWarn = Number(fd.otWarn) || 38;
+    b.settings.otDaily = Number(fd.otDaily) || 8;
+    b.settings.dtAfter = Math.max(Number(fd.dtAfter) || 12, b.settings.otDaily);
+    b.settings.currency = (fd.currency || 'USD').toUpperCase().slice(0, 3);
+    audit('Updated settings', '');
+    save(); render(); toast('Settings saved.');
+  },
+
+  'add-struct': fd => {
+    const b = myBiz();
+    const key = fd.key;
+    if (!['departments', 'positions', 'locations'].includes(key)) return;
+    b[key].push({ id: uid('x'), name: fd.name.trim() });
+    audit('Added ' + key.slice(0, -1), fd.name);
+    save(); render();
+  },
+
+  'save-profile': fd => {
+    const u = me();
+    const email = String(fd.email).trim().toLowerCase();
+    if (DB.users.some(x => x.email.toLowerCase() === email && x.id !== u.id)) { toast('Email already used.', 'bad'); return; }
+    Object.assign(u, { firstName: fd.firstName, lastName: fd.lastName, email, avatar: fd.avatar });
+    audit('Updated profile', '');
+    save(); render(); toast('Profile saved.');
+  },
+
+  'change-pw': async fd => {
+    const u = me();
+    if (await hashPw(fd.oldPw, u.pwSalt) !== u.pwHash) { toast('Current password is wrong.', 'bad'); return; }
+    u.pwSalt = newSalt();
+    u.pwHash = await hashPw(fd.newPw, u.pwSalt);
+    audit('Changed password', '');
+    save(); render(); toast('Password changed.');
+  }
+};
+
+/* ===================== actions ===================== */
+const ACTIONS = {
+  'close-modal': () => closeModal(),
+  'confirm-yes': () => { const f = pendingConfirm; pendingConfirm = null; closeModal(); if (f) f(); },
+  'goto': el => go(el.dataset.href),
+  'theme': () => toggleTheme(),
+  'logout': () => { audit('Signed out', ''); save(); logout(); },
+  'toggle-nav': el => {
+    const sb = $('#sidebar');
+    if (!sb) return;
+    sb.classList.toggle('open');
+    el.setAttribute('aria-expanded', sb.classList.contains('open') ? 'true' : 'false');
+  },
+  'forgot': () => viewRecovery(),
+  'seed': () => seedDemo(),
+
+  'week-prev': () => { schedWeek = addDays(schedWeek, -7); render(); },
+  'week-this': () => { schedWeek = startOfWeek(todayISO(), settings().weekStart || 0); render(); },
+  'week-next': () => { schedWeek = addDays(schedWeek, 7); render(); },
+  'new-shift': el => shiftModal(null),
+  'edit-shift': el => { const s = DB.shifts.find(x => x.id === el.dataset.id); if (s) shiftModal(s); },
+  'del-shift': el => {
+    confirmBox('Delete this shift?', () => {
+      DB.shifts = DB.shifts.filter(s => s.id !== el.dataset.id);
+      audit('Deleted shift', el.dataset.id);
+      save(); render(); toast('Shift deleted.');
+    }, 'Delete');
+  },
+  'publish-week': el => {
+    const start = el.dataset.start, end = addDays(start, 6);
+    let n = 0;
+    DB.shifts.filter(s => s.date >= start && s.date <= end).forEach(s => {
+      if (s.status !== 'published') { s.status = 'published'; s.ack = false; n++; }
+    });
+    bizUsers(true).forEach(u => notify(u.id, 'schedule', 'Schedule published for week of ' + start));
+    audit('Published week', start);
+    save(); render(); toast(n + ' shift(s) published.');
+  },
+  'copy-week': () => {
+    const prev = addDays(schedWeek, -7);
+    const src = DB.shifts.filter(s => s.date >= prev && s.date <= addDays(prev, 6));
+    if (!src.length) { toast('Nothing to copy from last week.', 'warn'); return; }
+    confirmBox('Copy ' + src.length + ' shift(s) from last week into this week?', () => {
+      src.forEach(s => DB.shifts.push(Object.assign({}, s, { id: uid('s'),
+        date: addDays(s.date, 7), status: 'draft', ack: false, createdAt: new Date().toISOString() })));
+      audit('Copied week', schedWeek);
+      save(); render(); toast('Week copied as drafts.');
+    }, 'Copy');
+  },
+  'save-template': () => {
+    const name = prompt('Template name', 'Standard week');
+    if (!name) return;
+    const start = schedWeek, end = addDays(start, 6);
+    const shifts = DB.shifts.filter(s => s.date >= start && s.date <= end).map(s => ({
+      day: dow(s.date), start: s.start, end: s.end, positionId: s.positionId,
+      departmentId: s.departmentId, locationId: s.locationId, userId: s.userId, note: s.note
+    }));
+    if (!shifts.length) { toast('This week is empty.', 'warn'); return; }
+    DB.templates.push({ id: uid('tpl'), businessId: me().businessId, name, shifts });
+    save(); render(); toast('Template saved.');
+  },
+  'apply-template': () => {
+    openModal('Apply template', DB.templates.map(t => '<button class="btn" style="width:100%;margin-bottom:.5rem" data-act="use-template" data-id="' + t.id + '">' +
+      esc(t.name) + ' · ' + t.shifts.length + ' shifts</button>').join(''));
+  },
+  'use-template': el => {
+    const tpl = DB.templates.find(t => t.id === el.dataset.id);
+    if (!tpl) return;
+    closeModal();
+    confirmBox('Apply "' + tpl.name + '" to the week of ' + schedWeek + '?', () => {
+      tpl.shifts.forEach(s => {
+        const offset = (s.day - (settings().weekStart || 0) + 7) % 7;
+        DB.shifts.push({ id: uid('s'), businessId: me().businessId, userId: s.userId, date: addDays(schedWeek, offset),
+          start: s.start, end: s.end, positionId: s.positionId, departmentId: s.departmentId,
+          locationId: s.locationId, note: s.note, status: 'draft', ack: false, createdAt: new Date().toISOString() });
+      });
+      audit('Applied template', tpl.name);
+      save(); render(); toast('Template applied as drafts.');
+    }, 'Apply');
+  },
+  'print-schedule': () => printArea('.schedwrap'),
+
+  'ack-shift': el => { const s = DB.shifts.find(x => x.id === el.dataset.id); if (s) { s.ack = true; save(); render(); } },
+  'claim-shift': el => {
+    const s = DB.shifts.find(x => x.id === el.dataset.id);
+    if (!s) return;
+    s.userId = me().id; s.ack = true;
+    notifyManagers('claim', fullName(me()) + ' claimed a shift on ' + s.date);
+    audit('Claimed shift', s.date);
+    save(); render(); toast('Shift claimed.');
+  },
+  'request-swap': el => swapModal(el.dataset.id),
+  'new-swap': () => swapModal(null),
+  'swap-accept': el => {
+    const s = DB.swaps.find(x => x.id === el.dataset.id);
+    s.status = 'peer_accepted';
+    notify(s.fromUserId, 'swap', fullName(me()) + ' accepted your swap. Waiting on a manager.');
+    notifyManagers('swap', 'Swap needs approval: ' + fullName(userById(s.fromUserId)) + ' → ' + fullName(userById(s.toUserId)));
+    save(); render(); toast('Accepted. Waiting for manager approval.');
+  },
+  'swap-decline': el => {
+    const s = DB.swaps.find(x => x.id === el.dataset.id);
+    s.status = 'rejected';
+    notify(s.fromUserId, 'swap', fullName(me()) + ' declined your swap.');
+    save(); render(); toast('Declined.');
+  },
+  'swap-approve': el => {
+    const s = DB.swaps.find(x => x.id === el.dataset.id);
+    const shift = DB.shifts.find(x => x.id === s.shiftId);
+    if (shift) { shift.userId = s.toUserId; shift.ack = false; }
+    s.status = 'done';
+    notify(s.fromUserId, 'swap', 'Your swap was approved.');
+    notify(s.toUserId, 'swap', 'You now own a shift on ' + (shift ? shift.date : ''));
+    audit('Approved swap', shift ? shift.date : '');
+    save(); render(); toast('Swap approved.');
+  },
+
+  'clock-in': () => {
+    const u = me(), t = todayISO();
+    if (DB.timeEntries.some(e => e.userId === u.id && e.date === t && !e.out)) { toast('Already clocked in.', 'warn'); return; }
+    DB.timeEntries.push({ id: uid('e'), businessId: u.businessId, userId: u.id, date: t,
+      in: nowHHMM(), out: '', breaks: [], approved: false, createdAt: new Date().toISOString() });
+    audit('Clocked in', nowHHMM());
+    save(); render(); toast('Clocked in at ' + nowHHMM() + '.');
+  },
+  'clock-out': () => {
+    const u = me(), t = todayISO();
+    const e = DB.timeEntries.find(x => x.userId === u.id && x.date === t && !x.out);
+    if (!e) return;
+    (e.breaks || []).forEach(b => { if (b.in && !b.out) b.out = nowHHMM(); });
+    e.out = nowHHMM();
+    audit('Clocked out', nowHHMM());
+    save(); render(); toast('Clocked out. ' + num(entryHours(e)) + 'h recorded.');
+  },
+  'break-start': () => {
+    const u = me(), t = todayISO();
+    const e = DB.timeEntries.find(x => x.userId === u.id && x.date === t && !x.out);
+    if (!e) return;
+    e.breaks = e.breaks || [];
+    e.breaks.push({ in: nowHHMM(), out: '' });
+    save(); render(); toast('Break started.');
+  },
+  'break-end': () => {
+    const u = me(), t = todayISO();
+    const e = DB.timeEntries.find(x => x.userId === u.id && x.date === t && !x.out);
+    if (!e) return;
+    const b = (e.breaks || []).find(x => x.in && !x.out);
+    if (b) b.out = nowHHMM();
+    save(); render(); toast('Break ended.');
+  },
+
+  'ts-prev': () => { tsWeek = addDays(tsWeek, -7); render(); },
+  'ts-this': () => { tsWeek = startOfWeek(todayISO(), settings().weekStart || 0); render(); },
+  'ts-next': () => { tsWeek = addDays(tsWeek, 7); render(); },
+  'add-entry': () => entryModal(null),
+  'edit-entry': el => { const e = DB.timeEntries.find(x => x.id === el.dataset.id); if (e) entryModal(e); },
+  'del-entry': el => {
+    confirmBox('Delete this entry?', () => {
+      DB.timeEntries = DB.timeEntries.filter(e => e.id !== el.dataset.id);
+      save(); render(); toast('Entry deleted.');
+    }, 'Delete');
+  },
+  'approve-entry': el => {
+    const e = DB.timeEntries.find(x => x.id === el.dataset.id);
+    e.approved = true;
+    notify(e.userId, 'timesheet', 'Your hours for ' + e.date + ' were approved.');
+    audit('Approved entry', e.date);
+    save(); render(); toast('Approved.');
+  },
+  'unapprove-entry': el => {
+    const e = DB.timeEntries.find(x => x.id === el.dataset.id);
+    e.approved = false;
+    save(); render();
+  },
+  'approve-week': () => {
+    const end = addDays(tsWeek, 6);
+    let n = 0;
+    DB.timeEntries.filter(e => e.date >= tsWeek && e.date <= end && e.out && !e.approved).forEach(e => { e.approved = true; n++; });
+    audit('Approved week', tsWeek);
+    save(); render(); toast(n + ' entry(ies) approved.');
+  },
+  'export-timesheet': () => {
+    const end = addDays(tsWeek, 6);
+    const rows = [['Date', 'Employee', 'In', 'Out', 'Hours', 'Approved']];
+    DB.timeEntries.filter(e => e.date >= tsWeek && e.date <= end)
+      .forEach(e => rows.push([e.date, fullName(userById(e.userId)), e.in, e.out, num(entryHours(e)), e.approved ? 'yes' : 'no']));
+    download('timesheet-' + tsWeek + '.csv', toCSV(rows));
+  },
+  'print-timesheet': () => printArea('#ts-print'),
+
+  'pay-prev': () => { payWeek = addDays(payWeek, -7); render(); },
+  'pay-this': () => { payWeek = startOfWeek(todayISO(), settings().weekStart || 0); render(); },
+  'pay-next': () => { payWeek = addDays(payWeek, 7); render(); },
+  'export-payroll': () => {
+    const end = addDays(payWeek, 6);
+    const rows = [['Employee', 'Rate', 'Regular', 'OT', 'DT', 'Hours', 'Gross']];
+    bizUsers(true).forEach(u => {
+      const p = payrollFor(u.id, payWeek, end);
+      if (p.total) rows.push([fullName(u), num(p.rate), num(p.reg), num(p.ot), num(p.dt), num(p.total), num(p.gross)]);
+    });
+    download('payroll-' + payWeek + '.csv', toCSV(rows));
+  },
+  'print-payroll': () => printArea('#pay-print'),
+
+  'export-report': () => {
+    const rows = [['Employee', 'Department', 'Regular', 'OT', 'DT', 'Gross']];
+    bizUsers(true).forEach(u => {
+      const p = payrollFor(u.id, repFrom, repTo);
+      if (p.total) rows.push([fullName(u), deptName(u.departmentId), num(p.reg), num(p.ot), num(p.dt), num(p.gross)]);
+    });
+    download('report-' + repFrom + '_' + repTo + '.csv', toCSV(rows));
+  },
+
+  'new-employee': () => employeeModal(null),
+  'edit-employee': el => { const u = userById(el.dataset.id); if (u) employeeModal(u); },
+  'deactivate-employee': el => {
+    const u = userById(el.dataset.id);
+    confirmBox('Deactivate ' + fullName(u) + '? They keep their history but cannot log in.', () => {
+      u.active = false; audit('Deactivated employee', fullName(u)); save(); render(); toast('Deactivated.');
+    }, 'Deactivate');
+  },
+  'activate-employee': el => { const u = userById(el.dataset.id); u.active = true; save(); render(); toast('Reactivated.'); },
+  'reset-pw': el => {
+    const u = userById(el.dataset.id);
+    const pw = 'tmp-' + Math.random().toString(36).slice(2, 8);
+    hashPw(pw, u.pwSalt).then(h => {
+      u.pwHash = h; save();
+      openModal('Password reset', '<p><strong>' + esc(fullName(u)) + '</strong> new password:</p>' +
+        '<p class="bigclock" style="font-size:1.4rem">' + esc(pw) + '</p>' +
+        '<p class="muted">They should change it under My Account.</p><button class="btn btn-primary" data-act="close-modal">Done</button>');
+    });
+  },
+
+  'decide-off': el => {
+    const r = DB.timeOff.find(x => x.id === el.dataset.id);
+    const yes = el.dataset.yes === '1';
+    r.status = yes ? 'approved' : 'rejected';
+    r.decidedBy = me().id;
+    r.decidedAt = new Date().toISOString();
+    notify(r.userId, 'timeoff', 'Your ' + r.type + ' request was ' + r.status + '.');
+    audit('Time off ' + r.status, r.startDate);
+    save(); render(); toast('Request ' + r.status + '.');
+  },
+  'cancel-off': el => {
+    DB.timeOff = DB.timeOff.filter(r => r.id !== el.dataset.id);
+    save(); render(); toast('Request cancelled.');
+  },
+  'new-timeoff': () => timeOffModal(),
+
+  'del-announcement': el => {
+    DB.announcements = DB.announcements.filter(a => a.id !== el.dataset.id);
+    save(); render();
+  },
+  'thread': el => { threadWith = el.dataset.id; render(); },
+
+  'del-struct': el => {
+    const b = myBiz(), key = el.dataset.key;
+    b[key] = b[key].filter(x => x.id !== el.dataset.id);
+    save(); render();
+  },
+
+  'upload-logo': el => {
+    const f = el.files && el.files[0];
+    if (!f) return;
+    fileToDataURL(f).then(url => { myBiz().logo = url; save(); render(); toast('Logo updated.'); });
+  },
+  'upload-avatar': el => {
+    const f = el.files && el.files[0];
+    if (!f) return;
+    fileToDataURL(f).then(url => { me().avatar = url; save(); render(); toast('Photo updated.'); });
+  },
+  'export-json': () => {
+    const b = myBiz();
+    const payload = { exportedAt: new Date().toISOString(), business: b,
+      users: DB.users.filter(u => u.businessId === b.id), shifts: DB.shifts.filter(s => s.businessId === b.id),
+      timeEntries: DB.timeEntries.filter(e => e.businessId === b.id), timeOff: DB.timeOff.filter(e => e.businessId === b.id),
+      swaps: DB.swaps.filter(e => e.businessId === b.id), announcements: DB.announcements.filter(e => e.businessId === b.id),
+      messages: DB.messages.filter(e => e.businessId === b.id), audit: DB.audit.filter(e => e.businessId === b.id),
+      templates: DB.templates.filter(e => e.businessId === b.id) };
+    download('staff-u-lator-backup-' + todayISO() + '.json', JSON.stringify(payload, null, 2), 'application/json');
+  },
+  'import-json': el => {
+    const f = el.files && el.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const p = JSON.parse(r.result);
+        if (!p.business || !p.users) throw new Error('bad file');
+        confirmBox('Replace all business data with this backup?', () => {
+          const bid = p.business.id;
+          ['users', 'shifts', 'timeEntries', 'timeOff', 'swaps', 'announcements', 'messages', 'audit', 'templates']
+            .forEach(k => { DB[k] = DB[k].filter(x => x.businessId !== bid).concat(p[k] || []); });
+          DB.businesses = DB.businesses.filter(b => b.id !== bid).concat([p.business]);
+          save(); render(); toast('Backup restored.');
+        }, 'Restore');
+      } catch (e) { toast('That file is not a valid backup.', 'bad'); }
+    };
+    r.readAsText(f);
+  },
+  'reset-business': () => {
+    const b = myBiz();
+    confirmBox('Erase every employee, shift, and time entry?', () => {
+      ['shifts', 'timeEntries', 'timeOff', 'swaps', 'announcements', 'messages', 'notifications', 'audit', 'templates']
+        .forEach(k => { DB[k] = DB[k].filter(x => x.businessId !== b.id); });
+      const keep = me().id;
+      DB.users = DB.users.filter(u => u.businessId !== b.id || u.id === keep);
+      DB.users.forEach(u => { if (u.businessId === b.id) u.perms = {}; });
+      audit('Erased business data', '');
+      save(); render(); toast('Business data erased.');
+    }, 'Erase');
+  },
+  'regen-recovery': () => {
+    const u = me();
+    const code = newRecovery();
+    hashPw(code, u.pwSalt).then(h => {
+      u.recoveryHash = h; save();
+      openModal('New recovery code', '<p class="bigclock" style="font-size:1.5rem">' + esc(code) + '</p>' +
+        '<p class="muted">Write it down. The old code no longer works.</p>' +
+        '<button class="btn btn-primary" data-act="close-modal">Saved</button>');
+    });
+  },
+  'export-audit': () => {
+    const rows = [['When', 'Who', 'Action', 'Detail']];
+    DB.audit.slice().sort((a, b) => b.at.localeCompare(a.at))
+      .forEach(a => rows.push([a.at, fullName(userById(a.userId)), a.action, a.detail]));
+    download('activity-log.csv', toCSV(rows));
+  },
+  'read-note': el => {
+    const n = DB.notifications.find(x => x.id === el.dataset.id);
+    if (n) { n.read = true; save(); render(); }
+  },
+  'read-all': () => {
+    const u = me();
+    DB.notifications.filter(n => n.userId === u.id).forEach(n => { n.read = true; });
+    save(); render();
+  }
+};
+
+/* ===================== wiring ===================== */
+function bindGlobal() {
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    const act = el.dataset.act;
+    if (act === 'confirm-yes' || act === 'close-modal' || act === 'goto' || act === 'theme' ||
+        act === 'thread' || act === 'upload-logo' || act === 'upload-avatar' || act === 'import-json') {
+      if (act !== 'confirm-yes' && act !== 'close-modal') { /* fall through */ }
+    }
+    if (el.tagName === 'INPUT' && (act === 'upload-logo' || act === 'upload-avatar' || act === 'import-json')) return;
+    const fn = ACTIONS[act];
+    if (fn) { e.preventDefault(); fn(el, e); }
+  });
+
+  document.addEventListener('submit', e => {
+    const form = e.target.closest('form[data-form]');
+    if (!form) return;
+    e.preventDefault();
+    const fn = FORMS[form.dataset.form];
+    if (!fn) return;
+    const fd = {};
+    new FormData(form).forEach((v, k) => { fd[k] = typeof v === 'string' ? v.trim() : v; });
+    fn(fd);
+  });
+
+  document.addEventListener('change', e => {
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    const act = el.dataset.act;
+    if (act === 'filter-loc') { schedLoc = el.value; render(); }
+    else if (act === 'filter-dept') { schedDept = el.value; render(); }
+    else if (act === 'ts-user') { tsUser = el.value; render(); }
+    else if (act === 'avail-user') { availUser = el.value; render(); }
+    else if (act === 'rep-from') { repFrom = el.value; render(); }
+    else if (act === 'rep-to') { repTo = el.value; render(); }
+    else if (act === 'upload-logo' || act === 'upload-avatar' || act === 'import-json') {
+      const fn = ACTIONS[act];
+      if (fn) fn(el, e);
+    }
+  });
+
+  /* drag and drop */
+  let dragId = null;
+  document.addEventListener('dragstart', e => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    dragId = chip.dataset.id;
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  document.addEventListener('dragover', e => {
+    const zone = e.target.closest('.dropzone');
+    if (!zone || !dragId) return;
+    e.preventDefault();
+    zone.classList.add('over');
+  });
+  document.addEventListener('dragleave', e => {
+    const zone = e.target.closest('.dropzone');
+    if (zone) zone.classList.remove('over');
+  });
+  document.addEventListener('drop', e => {
+    const zone = e.target.closest('.dropzone');
+    if (!zone || !dragId) return;
+    e.preventDefault();
+    zone.classList.remove('over');
+    const s = DB.shifts.find(x => x.id === dragId);
+    if (!s) return;
+    s.userId = zone.dataset.uid;
+    s.date = zone.dataset.date;
+    s.ack = false;
+    audit('Moved shift', s.date);
+    save(); render();
+    dragId = null;
+  });
+
+  /* keyboard escape closes modal */
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  /* live clock + cross-tab sync */
+  setInterval(() => { const c = $('#live-clock'); if (c) c.textContent = nowHHMM(); }, 15000);
+  window.addEventListener('storage', e => {
+    if (e.key === DB_KEY || e.key === SES_KEY) { loadDB(); render(); }
+  });
+  window.addEventListener('hashchange', render);
+}
+
+function boot() {
+  loadDB();
+  bindGlobal();
+  render();
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+}
+
+boot();
