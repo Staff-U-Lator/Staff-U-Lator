@@ -1,14 +1,12 @@
 {
-  "name": "Staff-U-Lator — Employee Scheduling",
+  "name": "Staff-U-Lator",
   "short_name": "Staff-U-Lator",
-  "description": "Shift scheduling, time clock, timesheets and payroll prep for small business.",
+  "description": "Scheduling, time clock and timesheets for small business.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
-  "background_color": "#1c1c1e",
+  "background_color": "#0b1220",
   "theme_color": "#1c1c1e",
-  "categories": ["business", "productivity"],
   "icons": [
     { "src": "icon-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" },
     { "src": "icon-maskable-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "maskable" }
