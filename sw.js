@@ -1,4 +1,4 @@
-const CACHE = 'staffulator-v5';
+const CACHE = 'staffulator-v6';
 const ASSETS = ['./', './index.html', './app.css', './app.js', './help.js', './theme-init.js',
   './manifest.webmanifest', './icon-1024.png', './icon-maskable-1024.png', './mark.png'];
 
