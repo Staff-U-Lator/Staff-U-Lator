@@ -3,25 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Staff-U-Lator — Scheduling &amp; Workforce Management</title>
-<meta name="description" content="Employee scheduling, time clock, timesheets, and payroll prep for small business.">
-<meta name="theme-color" content="#0f766e">
+<title>Staff-U-Lator — Free Employee Scheduling, Time Clock &amp; Timesheets</title>
+<meta name="description" content="Staff-U-Lator is free staff scheduling software for small business. Build shift schedules, run a time clock, approve timesheets and estimate payroll in one app. Works offline, installs on any phone.">
+<meta name="keywords" content="employee scheduling software, staff scheduling app, shift planner, time clock app, timesheet software, small business scheduling, payroll prep, shift swap, rota maker">
+<meta name="author" content="Staff-U-Lator">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="theme-color" content="#1c1c1e">
 <meta name="color-scheme" content="light dark">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'self'; object-src 'none'; manifest-src 'self'; worker-src 'self'">
+<link rel="canonical" href="https://staff-u-lator.github.io/Staff-U-Lator/">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-1024.png" type="image/png" sizes="1024x1024">
+<link rel="apple-touch-icon" href="icon-1024.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Staff-U-Lator">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Staff-U-Lator">
+<meta property="og:title" content="Staff-U-Lator — Employee Scheduling for Small Business">
+<meta property="og:description" content="Free shift scheduling, time clock, timesheets and payroll prep. Works offline and installs on any phone.">
+<meta property="og:url" content="https://staff-u-lator.github.io/Staff-U-Lator/">
+<meta property="og:image" content="https://staff-u-lator.github.io/Staff-U-Lator/icon-1024.png">
+<meta property="og:image:alt" content="Staff-U-Lator calculator app icon">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Staff-U-Lator — Employee Scheduling for Small Business">
+<meta name="twitter:description" content="Free shift scheduling, time clock, timesheets and payroll prep. Works offline.">
+<meta name="twitter:image" content="https://staff-u-lator.github.io/Staff-U-Lator/icon-1024.png">
 <link rel="stylesheet" href="app.css">
-<script>
-/* Set the theme before first paint so there is no flash. */
-try {
-  var t = localStorage.getItem('staffulator_theme');
-  if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) {
-    document.documentElement.setAttribute('data-theme', 'dark');
-  }
-} catch (e) {}
+<script src="theme-init.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Staff-U-Lator",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Any",
+  "description": "Staff scheduling, time clock, timesheets and payroll preparation for small business.",
+  "url": "https://staff-u-lator.github.io/Staff-U-Lator/",
+  "image": "https://staff-u-lator.github.io/Staff-U-Lator/icon-1024.png",
+  "offers": [
+    { "@type": "Offer", "name": "Monthly", "price": "19.99", "priceCurrency": "USD" },
+    { "@type": "Offer", "name": "Yearly", "price": "199", "priceCurrency": "USD" }
+  ],
+  "featureList": [
+    "Drag and drop shift scheduling",
+    "Open shift claiming",
+    "Time clock with breaks",
+    "Timesheet approval",
+    "Overtime and double time calculation",
+    "Time off requests",
+    "Shift swaps",
+    "CSV export",
+    "Works offline"
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Is Staff-U-Lator free?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Staff-U-Lator is free to run locally. The paid plan is 19.99 US dollars per month or 199 US dollars per year and adds multi-device sync." } },
+    { "@type": "Question", "name": "Does it work offline?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. The app installs to your home screen and keeps working without a connection, storing data on your device." } },
+    { "@type": "Question", "name": "Do employees need an account?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Employees get their own login with limited permissions so they can view schedules, clock in, and request time off." } }
+  ]
+}
 </script>
 </head>
 <body>
+<a class="sr" href="#app">Skip to app</a>
 <noscript>
   <div class="noscript">
     <h1>Staff-U-Lator needs JavaScript</h1>
@@ -29,8 +82,36 @@ try {
   </div>
 </noscript>
 <div id="app"><div class="boot"><div class="spinner" role="status" aria-label="Loading"></div></div></div>
-<div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
 <div id="modal-root"></div>
+
+<footer class="site-foot">
+  <div class="foot-inner">
+    <h2>Staff scheduling software built for small business</h2>
+    <p>Staff-U-Lator replaces the paper rota and the group chat. Build a week of shifts in minutes, publish it, and let staff claim open shifts from their phone. Track hours with a real time clock, approve timesheets, and see overtime before it becomes a payroll surprise.</p>
+    <h3>Everything a small team needs</h3>
+    <ul>
+      <li>Drag and drop shift scheduling with conflict and availability warnings</li>
+      <li>Open shifts that staff can claim without a phone call</li>
+      <li>Time clock with break tracking and manager approval</li>
+      <li>Automatic overtime and double time calculation</li>
+      <li>Time off requests and shift swaps with an approval trail</li>
+      <li>Departments, positions and locations for multi-site teams</li>
+      <li>CSV and JSON export so your data is never trapped</li>
+      <li>Installs on any phone and runs offline</li>
+    </ul>
+    <h3>Common questions</h3>
+    <h4>Is Staff-U-Lator free?</h4>
+    <p>The app is free to run on your own device. The paid plan is $19.99 a month or $199 a year and adds multi-device sync so your whole team shares one live schedule.</p>
+    <h4>Does it work offline?</h4>
+    <p>Yes. Once installed it works with no connection and stores everything locally, then syncs when you are back online.</p>
+    <h4>Do employees need an account?</h4>
+    <p>Yes, a free one. Employees see only their own schedule, hours and requests, and managers get granular permissions.</p>
+    <h4>Which businesses is it for?</h4>
+    <p>Cafes, restaurants, bars, salons, clinics, retail shops, warehouses, cleaning crews and any small team that runs on shifts.</p>
+    <p class="foot-meta">Staff-U-Lator · Built for small business · Runs in your browser</p>
+  </div>
+</footer>
 <script src="app.js"></script>
 </body>
 </html>
