@@ -1,20 +1,24 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Staff-U-Lator — Employee Scheduling, Time Clock &amp; Timesheets</title>
-<meta name="description" content="Staff-U-Lator is free staff scheduling software for small business. Build shift schedules, run a time clock, approve timesheets and estimate payroll in one app. Works offline, installs on any phone.">
+<meta name="description" content="Staff-U-Lator is staff scheduling software for small business. Build shift schedules, run a time clock, approve timesheets and estimate payroll in one app. Works offline, installs on any phone.">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#1c1c1e">
+<meta name="theme-color" content="#0d7d72">
 <meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Staff-U-Lator">
+<meta property="og:description" content="Scheduling, time clock and timesheets for small teams. From $19.99 a month.">
+<meta property="og:image" content="https://staff-u-lator.netlify.app/icon-1024.png">
+<meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-1024.png" type="image/png" sizes="1024x1024">
 <link rel="apple-touch-icon" href="icon-1024.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Staff-U-Lator">
-<link rel="stylesheet" href="app.css?v=9">
-<script src="theme-init.js?v=9"></script>
+<link rel="stylesheet" href="app.css?v=10">
+<script src="theme-init.js?v=10"></script>
 <script>
 window.addEventListener('error', function (e) {
   if (!document.body) return;
@@ -27,10 +31,10 @@ setTimeout(function () {
   var a = document.getElementById('app');
   if (!a || !a.querySelector('.spinner')) return;
   a.innerHTML = '<div style="padding:28px;font:15px/1.7 system-ui;max-width:640px;margin:0 auto">' +
-    '<h2>Build 9 — the app script did not run</h2>' +
+    '<h2>The app script did not run</h2>' +
     '<p>Script executed: <b>' + (window.__suBooted ? 'yes' : 'no') + '</b><br>' +
     'Script failed to load: <b>' + (window.__suLoadFail ? 'yes' : 'no') + '</b></p>' +
-    '<p>Send me this line.</p></div>';
+    '<p>Send this line for help.</p></div>';
 }, 3000);
 </script>
 </head>
@@ -42,7 +46,7 @@ setTimeout(function () {
     <p>Turn JavaScript on in your browser settings, then reload this page.</p>
   </div>
 </noscript>
-<div id="app"><div class="boot"><div class="spinner" role="status" aria-label="Loading"></div></div></div>
+<div id="app"><div class="auth"><div class="card"><div class="spinner" style="margin:2rem auto"></div></div></div></div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <div id="modal-root"></div>
 
@@ -61,18 +65,19 @@ setTimeout(function () {
       <li>Installs on any phone and runs offline</li>
     </ul>
     <h3>Common questions</h3>
-    <h4>Is Staff-U-Lator free?</h4>
-    <p>Yes. It runs on your own device and stores everything locally. No accounts, no subscriptions.</p>
+    <h4>How much does it cost?</h4>
+    <p>Free for up to 3 team members. Pro is $19.99 a month or $199.99 a year, and unlocks unlimited staff.</p>
     <h4>Does it work offline?</h4>
-    <p>Yes. Once installed it works with no connection and stores everything locally.</p>
+    <p>Yes. Once installed it works with no connection.</p>
     <h4>Do employees need an account?</h4>
     <p>They get a login from you. Employees see only their own schedule, hours and requests.</p>
     <h4>Which businesses is it for?</h4>
     <p>Cafes, restaurants, bars, salons, clinics, retail shops, warehouses, cleaning crews and any small team that runs on shifts.</p>
-    <p class="foot-meta">Build 9 · Staff-U-Lator · Runs in your browser</p>
+    <p class="foot-meta">Staff-U-Lator · Simplifying employee scheduling and workforce management.</p>
   </div>
 </footer>
-<script src="help.js?v=9"></script>
-<script src="app2.js?v=9" onerror="window.__suLoadFail=true"></script>
+<script src="help.js?v=10"></script>
+<script src="app2.js?v=10"></script>
+<script src="extras.js?v=10"></script>
 </body>
 </html>
