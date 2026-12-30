@@ -30,6 +30,9 @@
 .landing-side .card>.muted:first-of-type{text-align:center;margin-bottom:1.2rem}
 .landing-side .card label{font-size:.82rem}
 .landing-side .card .btn{width:100%}
+#demo{color:#ffffff !important;background:#0f766e !important;border:1px solid #14b8a6 !important;font-weight:700 !important}
+#demo:hover{background:#0d9488 !important;color:#ffffff !important}
+#help-fab,.help-fab,#help-btn,.help-btn,[id*="help"][style*="fixed"],[class*="help"][style*="fixed"]{bottom:62px !important;z-index:9998 !important}
 .site-foot{background:#031a19;color:#b4d8d3;border-top:1px solid rgba(255,255,255,.09)}
 .foot-inner h2,.foot-inner h3,.foot-inner h4{color:#fff}
 .foot-inner a{color:#5eead4}
@@ -43,6 +46,19 @@
 @media (max-width:900px){.landing{grid-template-columns:1fr;padding:2rem 1rem 3rem;gap:1.6rem;min-height:0}.hero-logo{width:148px;border-radius:34px}.hero h1{font-size:1.9rem}.landing-side .card{padding:1.5rem 1.2rem}}`;
 
   const s = document.createElement('style'); s.textContent = CSS; document.head.append(s);
+
+  function liftChatButton() {
+    document.querySelectorAll('button, a, div').forEach(el => {
+      const st = window.getComputedStyle(el);
+      if (st.position === 'fixed') {
+        const b = parseInt(st.bottom, 10);
+        const r = parseInt(st.right, 10);
+        if (!isNaN(b) && b >= 0 && b < 45 && !isNaN(r) && r >= 0 && r < 45 && el.id !== 'toasts') {
+          el.style.setProperty('bottom', '62px', 'important');
+        }
+      }
+    });
+  }
 
   function buildLanding() {
     const auth = document.querySelector('.auth');
@@ -173,7 +189,7 @@
     f.append(d);
   }
 
-  new MutationObserver(() => { buildLanding(); injectNav(); injectLegal(); }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => { buildLanding(); injectNav(); injectLegal(); liftChatButton(); }).observe(document.body, { childList: true, subtree: true });
   window.addEventListener('hashchange', draw);
-  setTimeout(draw, 60);
+  setTimeout(() => { draw(); liftChatButton(); }, 100);
 })();
