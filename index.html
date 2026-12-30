@@ -4,21 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Staff-U-Lator — Scheduling, Time Clock &amp; Timesheets</title>
-<meta name="description" content="Build a week of shifts in minutes, publish it to every phone, and let the clock count the hours. Staff-U-Lator is workforce management for small business, from $19.99 a month.">
+<meta name="description" content="Build a week of shifts in minutes, publish it to every phone, and let the clock count the hours. Workforce management for small business, from $19.99 a month.">
 <meta name="robots" content="index, follow">
 <meta name="theme-color" content="#04211f">
 <meta name="color-scheme" content="light dark">
 <meta property="og:title" content="Staff-U-Lator">
-<meta property="og:description" content="The rota that stops eating your Sunday. Scheduling, time clock and timesheets for small teams.">
+<meta property="og:description" content="The rota that stops eating your Sunday.">
 <meta property="og:image" content="https://staff-u-lator.netlify.app/icon-1024.png">
-<meta property="og:type" content="website">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-1024.png" type="image/png" sizes="1024x1024">
 <link rel="apple-touch-icon" href="icon-1024.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Staff-U-Lator">
-<link rel="stylesheet" href="app.css?v=10">
-<script src="theme-init.js?v=10"></script>
+<link rel="stylesheet" href="app.css?v=11">
+<script src="theme-init.js?v=11"></script>
 <script>
 window.addEventListener('error', function (e) {
   if (!document.body) return;
@@ -27,25 +26,11 @@ window.addEventListener('error', function (e) {
   d.textContent = 'Error: ' + e.message + ' — line ' + e.lineno;
   document.body.appendChild(d);
 });
-setTimeout(function () {
-  var a = document.getElementById('app');
-  if (!a || !a.querySelector('.spinner')) return;
-  a.innerHTML = '<div style="padding:28px;font:15px/1.7 system-ui;max-width:640px;margin:0 auto">' +
-    '<h2>The app script did not run</h2>' +
-    '<p>Script executed: <b>' + (window.__suBooted ? 'yes' : 'no') + '</b><br>' +
-    'Script failed to load: <b>' + (window.__suLoadFail ? 'yes' : 'no') + '</b></p>' +
-    '<p>Send this line for help.</p></div>';
-}, 3000);
 </script>
 </head>
 <body>
 <a class="sr" href="#app">Skip to app</a>
-<noscript>
-  <div class="noscript">
-    <h1>Staff-U-Lator needs JavaScript</h1>
-    <p>Turn JavaScript on in your browser settings, then reload this page.</p>
-  </div>
-</noscript>
+<noscript><div class="noscript"><h1>Staff-U-Lator needs JavaScript</h1><p>Turn JavaScript on, then reload.</p></div></noscript>
 <div id="app"><div class="auth"><div class="card"><div class="spinner" style="margin:2rem auto"></div></div></div></div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <div id="modal-root"></div>
@@ -76,8 +61,10 @@ setTimeout(function () {
     <p class="foot-meta">Staff-U-Lator · Simplifying employee scheduling and workforce management.</p>
   </div>
 </footer>
-<script src="help.js?v=10"></script>
-<script src="app2.js?v=10"></script>
-<script src="extras.js?v=11"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="config.js?v=1"></script>
+<script src="help.js?v=11"></script>
+<script src="app3.js?v=1"></script>
+<script src="extras.js?v=12"></script>
 </body>
 </html>
