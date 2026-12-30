@@ -30,8 +30,6 @@
 .landing-side .card>.muted:first-of-type{text-align:center;margin-bottom:1.2rem}
 .landing-side .card label{font-size:.82rem}
 .landing-side .card .btn{width:100%}
-#demo{color:#ffffff !important;background:#0f766e !important;border:1px solid #14b8a6 !important;font-weight:700 !important}
-#demo:hover{background:#0d9488 !important;color:#ffffff !important}
 #help-fab,.help-fab,#help-btn,.help-btn,[id*="help"][style*="fixed"],[class*="help"][style*="fixed"]{bottom:62px !important;z-index:9998 !important}
 .site-foot{background:#031a19;color:#b4d8d3;border-top:1px solid rgba(255,255,255,.09)}
 .foot-inner h2,.foot-inner h3,.foot-inner h4{color:#fff}
@@ -70,6 +68,8 @@
       const h1 = card.querySelector('h1'); if (h1) h1.textContent = 'Create your business';
       const n = card.querySelector('.muted'); if (n) n.textContent = 'Two minutes to set up. No card needed.';
     }
+    const demoBtn = card.querySelector('#demo');
+    if (demoBtn) demoBtn.classList.add('btn-primary');
     card.querySelectorAll('.muted').forEach(m => {
       if (m.textContent.indexOf('demo is a sample diner') > -1) m.textContent = 'Just looking? Load the demo diner and have a poke around.';
     });
