@@ -1,184 +1,179 @@
 'use strict';
-/* Staff-U-Lator help chat. Offline, no service, no API key. */
+/* Staff-U-Lator friendly step-by-step guide */
 (function () {
   const A = (id, title, keys, body) => ({ id, title, keys, body });
 
   const ARTICLES = [
-    A('start', 'Getting started in ten minutes', 'start begin first setup new quick tour',
-      '<p>Welcome. Here is the fastest safe order to set this up.</p><ol>' +
-      '<li>Settings: set your business name, week start day and pay rules.</li>' +
-      '<li>Departments & Roles: add your departments, positions and locations.</li>' +
-      '<li>Employees: add each person with a pay rate and role.</li>' +
-      '<li>Availability: have each person fill in when they can work.</li>' +
-      '<li>Schedule: build the week, then press Publish week.</li>' +
-      '<li>Settings: download a backup and keep it somewhere safe.</li></ol>' +
-      '<p>Do those in order and nothing will surprise you later.</p>' +
+    A('start', 'Getting started in 5 easy steps', 'start begin first setup new quick tour',
+      '<p>Welcome to Staff-U-Lator! Follow these simple steps to set up your team:</p><ol>' +
+      '<li><b>Step 1 — Settings:</b> Open <b>Settings</b> to enter your business name, pick the day your workweek starts, and set your overtime hours.</li>' +
+      '<li><b>Step 2 — Add your team:</b> Go to <b>Employees</b> and add each staff member with their email and hourly pay rate.</li>' +
+      '<li><b>Step 3 — Build your week:</b> Open <b>Schedule</b> and click the <b>+</b> button on any day to add shifts.</li>' +
+      '<li><b>Step 4 — Publish:</b> Click <b>Publish week</b> at the top so your team can immediately see their shifts on their phones.</li>' +
+      '<li><b>Step 5 — Track hours:</b> Have your team use the <b>Time clock</b> to clock in and out so their hours total up automatically.</li></ol>' +
       '<p><a href="#/settings">Open Settings</a> · <a href="#/employees">Open Employees</a></p>'),
-    A('account', 'Create your account', 'signup register account create business',
-      '<p>On the login screen, choose Create an account.</p><p>Enter your name, business name, email and a password of at least eight characters. Email is only used to log in; nothing is sent to it.</p>' +
-      '<p>The moment you finish, a recovery code appears. Write it on paper. It is the only way back in if you forget the password.</p>'),
-    A('login', 'Log in', 'login sign in password',
-      '<p>Enter your email and password on the login screen and press Log in.</p>' +
-      '<p>Five wrong passwords in a row locks that email for one minute. Ten locks it for fifteen minutes. Wait it out; nothing is broken.</p>' +
-      '<p>Sessions last 72 hours and auto-lock after 15 minutes idle by default.</p>'),
-    A('forgot', 'Forgot your password', 'forgot reset recover recovery code locked out',
-      '<p>On the login screen choose Forgot password? Use a recovery code.</p>' +
-      '<p>Enter your email, the recovery code you saved, and a new password. The code works once, then it is spent.</p>' +
-      '<p>Lost the code too? An owner or manager can set a temporary password from the Employees page.</p>' +
-      '<p>If the owner is locked out with no code, the data is still on the device but the account cannot be opened.</p>'),
-    A('addstaff', 'Add an employee', 'add employee staff hire new person',
-      '<p>Go to Employees and press Add employee.</p>' +
-      '<p>Fill in their name, email, employee number, pay rate, department, position and role. Give a temporary password and share it privately.</p>' +
-      '<p>When you save, a screen shows the temporary password and a recovery code. Copy both to the person. The recovery code is shown once.</p>'),
-    A('roles', 'Roles and permissions', 'role manager owner permission access rights',
-      '<p>Three roles exist.</p><ul>' +
-      '<li><b>Employee</b>: own schedule, own hours, own requests. Nothing else.</li>' +
-      '<li><b>Manager</b>: only the permissions you tick. Grant the minimum.</li>' +
-      '<li><b>Owner</b>: everything, always.</li></ul>' +
-      '<p>Permissions cover adding employees, editing schedules, approving time off, approving timesheets, seeing pay rates, changing settings and posting announcements.</p>'),
-    A('schedule', 'Build a schedule', 'schedule build shift add week rota',
-      '<p>Open Schedule. Every employee is a row, every day a column.</p>' +
-      '<p>Press the small + in a cell to add a shift. Set the times, position, location and any note, then save.</p>' +
-      '<p>Repeat weekly fills the same shift into the next weeks as drafts.</p>' +
-      '<p>Nothing reaches staff until you press Publish week.</p>'),
-    A('drag', 'Move a shift', 'drag move shift change day reassign',
-      '<p>On the Schedule page, drag a shift block onto another cell.</p>' +
-      '<p>Drag down the same column to change the day. Drag sideways to give it to another person.</p>' +
-      '<p>Click a shift instead to edit it exactly. On a phone, tap it; dragging works best on a desktop.</p>'),
-    A('publish', 'Publish a week', 'publish release notify send schedule',
-      '<p>Drafts are invisible to staff. Publishing is the moment they see their shifts.</p>' +
-      '<p>Press Publish week at the top of the Schedule page. Every affected employee gets a notification and must press Acknowledge.</p>' +
-      '<p>Editing a published shift later does not re-notify automatically; tell the person directly if it matters.</p>'),
-    A('copy', 'Copy last week', 'copy last week duplicate reuse',
-      '<p>Press Copy last week on the Schedule page. It duplicates the previous week into the current one as drafts.</p>' +
-      '<p>Nothing is published until you press Publish week, so you can adjust first.</p>'),
-    A('templates', 'Save and apply a template', 'template save pattern recurring standard week',
-      '<p>A template stores a whole week of shifts without dates.</p>' +
-      '<p>Build a good week, press Save as template, name it. Later, open any week and press Apply template to drop those shifts in as drafts.</p>'),
-    A('open', 'Open shifts and claiming', 'open shift claim unassigned cover pickup',
-      '<p>Add a shift and leave the employee as Open shift. It shows as a green dashed block and can be claimed.</p>' +
-      '<p>Staff see open published shifts under My Schedule and press Claim. Managers are notified.</p>' +
-      '<p>Claiming assigns the shift instantly; check it did not push someone into overtime.</p>'),
-    A('avail', 'Availability', 'availability unavailable days hours can work',
-      '<p>Availability says when a person can work. Everyone fills in their own.</p>' +
-      '<p>Untick a day to mark it unavailable, or set the hours they can work.</p>' +
-      '<p>A shift outside those hours still saves, but the block gets a dotted red border on the schedule as a warning.</p>'),
-    A('conflict', 'Red outline on a shift', 'conflict overlap double booked red border',
-      '<p>A solid red outline means the same person has two overlapping shifts on one day.</p>' +
-      '<p>A dotted red outline means the shift falls outside their availability.</p>' +
-      '<p>Neither stops you saving. Both are warnings to fix before publishing.</p>'),
-    A('clock', 'Clock in and out', 'clock in out time punch start work',
-      '<p>Open Time Clock and press Clock in. The big clock shows the running time.</p>' +
-      '<p>Press Clock out when finished. The entry lands in your timesheet as pending.</p>' +
-      '<p>You cannot clock in twice on the same day without clocking out first.</p>'),
-    A('break', 'Take a break', 'break pause lunch unpaid',
-      '<p>While clocked in, press Start break. Press End break when you return.</p>' +
-      '<p>Break time is subtracted from paid hours automatically. Forgetting to end a break understates your hours.</p>'),
-    A('fixhours', 'Fix a wrong time entry', 'wrong entry fix edit hours mistake forgot clock',
-      '<p>Open Timesheets and find the entry, then press Edit.</p>' +
-      '<p>Correct the times or add a missed one with Add entry. An edit resets approval to pending.</p>' +
-      '<p>You can edit your own entries. Approved entries stay visible to managers, so corrections leave a trail in the Activity Log.</p>'),
-    A('approve', 'Approve timesheets', 'approve timesheet hours sign off manager',
-      '<p>Go to Timesheets. Filter to one person or leave it on all employees.</p>' +
-      '<p>Press Approve on a row, or Approve all for the week. Approved hours feed payroll. Undo reverses a mistake.</p>' +
-      '<p>Only people with the approve timesheets permission can do this.</p>'),
-    A('payroll', 'Payroll estimates', 'payroll pay gross wage money calculate',
-      '<p>Payroll shows regular, overtime and double time hours per person for the selected week, at their pay rate.</p>' +
-      '<p>It is an estimate for checking, not a payslip. Export CSV to hand to whoever runs payroll.</p>' +
-      '<p>Rules come from Settings: daily overtime threshold, double time threshold, and a 40 hour weekly cap.</p>'),
-    A('ot', 'Change overtime rules', 'overtime double time threshold rules multiplier',
-      '<p>Settings holds three numbers: the weekly overtime warning, the daily overtime threshold (default 8 hours) and the double time threshold (default 12 hours).</p>' +
-      '<p>Hours over the daily threshold pay at 1.5x, hours over the double time threshold at 2x, and anything past 40 in a week becomes overtime.</p>' +
-      '<p>Set these to match your local law, not to a guess.</p>'),
-    A('reports', 'Reports', 'report summary export range department',
-      '<p>Reports totals hours and gross pay per person and per department across a date range you choose.</p>' +
-      '<p>It also counts unfilled shifts, which is the quickest way to spot a week that is not covered.</p>'),
-    A('timeoff', 'Time off requests', 'time off vacation sick holiday request approve deny',
-      '<p>Anyone can press Request time off, choose a type and dates, and submit. Managers get notified.</p>' +
-      '<p>Approving or denying is done from the Time Off page. The requester is told either way.</p>' +
-      '<p>Approved time off appears on the dashboard but does not block you adding a shift; watch for the clash yourself.</p>'),
-    A('swap', 'Shift swaps', 'swap trade give away cover someone else',
-      '<p>Open My Schedule and press Swap on a shift, pick a colleague, and send.</p>' +
-      '<p>They accept or decline. If they accept, a manager approves and the shift transfers.</p>' +
-      '<p>Until a manager approves, the shift still belongs to the original person.</p>'),
-    A('announce', 'Announcements', 'announcement notice broadcast message everyone news',
-      '<p>Announcements go to the whole team at once.</p>' +
-      '<p>People with the send announcements permission write one on the Announcements page and press Post to everyone.</p>' +
-      '<p>They also appear on every dashboard, so keep them short and worth reading.</p>'),
-    A('msg', 'Messages', 'message chat direct talk colleague inbox',
-      '<p>Messages is one-to-one. Pick a name on the left and type.</p>' +
-      '<p>Unread counts show as red badges. Messages stay on this device like everything else.</p>'),
-    A('notif', 'Notifications', 'notification bell alert unread badge',
-      '<p>The bell collects everything that concerns you: published schedules, approvals, swaps, requests.</p>' +
-      '<p>The red number is your unread count. Press Mark read on one, or Mark all read.</p>'),
-    A('structure', 'Departments, positions and locations', 'department position location structure organise',
-      '<p>These three lists organise everything else. They power schedule filters and report grouping.</p>' +
-      '<p>Add them under Departments & Roles. Every business starts with one of each so you are never blocked.</p>' +
-      '<p>Deleting one does not delete the people in it, it just leaves them unassigned.</p>'),
-    A('settings', 'Settings', 'settings business name week start rules config',
-      '<p>Settings holds the business name, contact email shown only to you, logo, week start day, pay rules, clock format and auto-lock.</p>' +
-      '<p>Change the week start to match how you actually run your rota; Monday is the default.</p>' +
-      '<p>Press Save settings or nothing changes.</p>'),
-    A('backup', 'Back up your data', 'backup export save json copy protect',
-      '<p>Everything lives in this browser. Clearing site data, a new phone, or a wiped laptop loses all of it.</p>' +
-      '<p>Settings then Download backup writes one JSON file. Do it weekly and keep it off the device, in cloud storage or on a computer.</p>' +
-      '<p>This is the single most important habit in the app.</p>'),
-    A('restore', 'Restore a backup', 'restore import json recover load file',
-      '<p>Settings then Restore backup, choose the JSON file, confirm.</p>' +
-      '<p>It replaces that business entirely: employees, shifts, hours, everything. Existing data for that business is discarded, so restore before adding new records, not after.</p>'),
-    A('erase', 'Erase all business data', 'erase delete reset wipe clear start over',
-      '<p>Settings, bottom card, Erase all business data.</p>' +
-      '<p>It removes employees, shifts, hours, requests, messages and the activity log. Your own login survives.</p>' +
-      '<p>There is no undo. Download a backup first.</p>'),
-    A('clockformat', 'Switch between 1:32 PM and 13:32', 'clock format 12 hour 24 hour am pm time display',
-      '<p>Settings, Clock format. Pick 1:32 PM or 13:32.</p>' +
-      '<p>It changes display only. Times are stored the same either way, so switching never corrupts anything.</p>'),
-    A('theme', 'Dark mode', 'dark light theme night appearance contrast',
-      '<p>Press the moon or sun icon in the top bar, or use the button under My Account.</p>' +
-      '<p>It follows your device setting until you choose one, then remembers your choice on this device.</p>'),
-    A('install', 'Install it on your phone', 'install home screen app phone android iphone offline',
-      '<p><b>Android, Chrome:</b> menu, then Install app or Add to Home screen.</p>' +
-      '<p><b>iPhone, Safari:</b> Share, then Add to Home Screen.</p>' +
-      '<p>Once installed it opens full screen and works with no signal. The data stays on the phone, so install on the device the work happens on.</p>'),
-    A('offline', 'Does it work offline?', 'offline no signal airplane internet connection',
-      '<p>Yes. Once the page has loaded once, it opens and runs with no connection.</p>' +
-      '<p>Nothing syncs anywhere, because there is no server. What is on this device is the whole truth.</p>'),
-    A('devices', 'Why is my schedule empty on another device?', 'sync devices phone laptop separate empty missing different',
-      '<p>Data is stored per browser, per device. Your phone and your laptop hold separate copies.</p>' +
-      '<p>So a staff member opening the link sees an empty business until you add them on their device, or until multi-device sync ships.</p>' +
-      '<p>Workaround: set the business up on the device that will run it, then export a backup and restore it on any other device you need.</p>'),
-    A('security', 'Security and privacy', 'security privacy safe hash password encrypted who can see',
-      '<p>Passwords are hashed with PBKDF2 and never stored as text. Sessions expire after 72 hours and auto-lock when idle.</p>' +
-      '<p>No analytics, no trackers, no third-party scripts, no accounts on anyone else\'s server.</p>' +
-      '<p>The limits: browser storage is not encrypted on disk, and anyone with the device unlocked and developer tools open can read it. Use the auto-lock and a device passcode.</p>'),
-    A('blank', 'Blank screen or stuck loading', 'blank white stuck loading broken nothing shows',
-      '<p>Usually a stale cached file.</p>' +
-      '<p>Desktop: hold Ctrl and press F5, or Ctrl+Shift+R. On a phone, close the tab and reopen it.</p>' +
-      '<p>Still blank? Clear site data for this address and reload. Your data goes with it, so restore a backup if you have one.</p>'),
-    A('full', 'Storage full warning', 'storage full quota space limit',
-      '<p>The browser caps how much this site may store.</p>' +
-      '<p>Download a backup, then delete old time entries, old announcements and the Activity Log, and lower the auto-lock so sessions clear.</p>' +
-      '<p>Large uploaded logos and photos eat space fastest. Use a small image or a URL instead of an upload.</p>'),
-    A('demo', 'The demo business', 'demo test sample try example',
-      '<p>On the login screen press Load demo business, then log in as owner@demo.test with password demo1234.</p>' +
-      '<p>It is a full sample diner with staff and shifts, useful for trying things before touching real data.</p>' +
-      '<p>Loading the demo replaces whatever is currently in this browser, so back up first.</p>'),
-    A('limits', 'What this app cannot do yet', 'cannot limits missing not available feature',
-      '<p>Honest list.</p><ul>' +
-      '<li>No multi-device sync; each device is separate.</li>' +
-      '<li>No email or SMS; notifications only appear inside the app.</li>' +
-      '<li>No real payments; the Billing page is a placeholder.</li>' +
-      '<li>No time zone conversion; everything uses the device clock.</li>' +
-      '<li>No automatic tax, tips or deductions in payroll.</li></ul>' +
-      '<p>Work within those and it is solid.</p>')
+
+    A('demo', 'Try the live demo', 'demo test sample try example preview',
+      '<p>Want to look around before creating an account? You can test everything right away:</p><ol>' +
+      '<li><b>Step 1:</b> On the home screen, click the green <b>Try live demo (no login required)</b> button.</li>' +
+      '<li><b>Step 2:</b> Explore the sample cafe—try dragging shifts on the schedule, claiming an open shift, or clocking in.</li>' +
+      '<li><b>Step 3:</b> When you are ready to set up your own business, click <b>Exit Demo</b> in the top banner.</li></ol>'),
+
+    A('account', 'Create your free account', 'signup register account create business free',
+      '<p>Setting up your business takes less than two minutes and does not require a credit card:</p><ol>' +
+      '<li><b>Step 1:</b> On the home screen, click <b>Create a business</b>.</li>' +
+      '<li><b>Step 2:</b> Type in your business name, your name, your email address, and a password (at least 8 characters).</li>' +
+      '<li><b>Step 3:</b> Click <b>Create business</b> and you will go straight to your dashboard.</li></ol>' +
+      '<p>Your first 3 team members are <b>free forever</b>.</p>'),
+
+    A('login', 'Log in to your account', 'login sign in password',
+      '<p>To open your account from any phone, tablet, or computer:</p><ol>' +
+      '<li><b>Step 1:</b> Enter the email address and password you signed up with.</li>' +
+      '<li><b>Step 2:</b> Click <b>Log in</b>.</li></ol>' +
+      '<p>For your safety, your session automatically locks after 15 minutes of inactivity if you walk away from a shared screen.</p>'),
+
+    A('forgot', 'Forgot your password?', 'forgot reset recover locked out',
+      '<p>No problem—you can reset your password by email anytime:</p><ol>' +
+      '<li><b>Step 1:</b> On the login screen, click <b>Forgot your password?</b></li>' +
+      '<li><b>Step 2:</b> Enter your email address and click <b>Send reset link</b>.</li>' +
+      '<li><b>Step 3:</b> Open the email we send you, click the link inside, and choose a new password.</li></ol>' +
+      '<p>If an employee forgets their password, a manager or owner can also update their details from the <b>Employees</b> page.</p>'),
+
+    A('security', 'Is my business and employee data safe?', 'security privacy safe cloud backup lost phone clear browser sync devices',
+      '<p><b>Yes—your data is safely stored in the cloud, not just on one phone or computer.</b></p><ul>' +
+      '<li><b>Never lose your records:</b> If you clear your browser history, switch to a new phone, or log in from another computer, all of your schedules, staff details, and timesheets are still right there waiting for you.</li>' +
+      '<li><b>Private to your business:</b> Every business is strictly separated. Employees only see their own shifts, hours, and requests.</li>' +
+      '<li><b>Protected logins:</b> Passwords are encrypted, and payments are handled safely by Stripe—Staff-U-Lator never sees or stores card numbers.</li>' +
+      '<li><b>Downloadable copies:</b> You can also download a backup copy of your records anytime from <b>Settings</b>.</li></ul>'),
+
+    A('devices', 'Using Staff-U-Lator on phones and computers', 'sync devices phone laptop tablet everywhere',
+      '<p>Everything updates automatically across all devices:</p><ol>' +
+      '<li><b>Step 1:</b> Build your schedule on your laptop, tablet, or phone.</li>' +
+      '<li><b>Step 2:</b> Press <b>Publish week</b>.</li>' +
+      '<li><b>Step 3:</b> Your employees simply log in on their own phones to see their shifts, claim open shifts, and clock in.</li></ol>'),
+
+    A('addstaff', 'Add an employee', 'add employee staff hire new person invite',
+      '<p>Follow these steps to add someone to your team:</p><ol>' +
+      '<li><b>Step 1:</b> Click <b>Employees</b> in the left menu.</li>' +
+      '<li><b>Step 2:</b> Click the <b>Add employee</b> button at the top right.</li>' +
+      '<li><b>Step 3:</b> Enter their first name, last name, email address, hourly pay rate, and role (Employee or Manager).</li>' +
+      '<li><b>Step 4:</b> Click <b>Save</b>. A temporary password will appear on screen so you can share it with them for their first login.</li></ol>'),
+
+    A('roles', 'Employee, Manager, and Owner roles', 'role manager owner permission access rights',
+      '<p>You control exactly what each person can see and do:</p><ul>' +
+      '<li><b>Employee:</b> Can view their own schedule, claim open shifts, clock in and out, and request time off. They cannot see anyone else’s pay rate or private details.</li>' +
+      '<li><b>Manager:</b> Can only access the specific tools you check off for them (such as editing schedules or approving timesheets).</li>' +
+      '<li><b>Owner:</b> Has full access to everything, including pay rates, settings, and billing.</li></ul>'),
+
+    A('schedule', 'Build a weekly schedule', 'schedule build shift add week rota',
+      '<p>Building your weekly schedule takes just a few clicks:</p><ol>' +
+      '<li><b>Step 1:</b> Open <b>Schedule</b> from the left menu.</li>' +
+      '<li><b>Step 2:</b> Find the row for an employee and click the small <b>+</b> button under the day you want them to work.</li>' +
+      '<li><b>Step 3:</b> Pick the start time, end time, and an optional note (like "Opening" or "Front Counter"), then click <b>Save</b>.</li>' +
+      '<li><b>Step 4:</b> New shifts start as <b>drafts</b> so you can make changes privately. When you are ready, click <b>Publish week</b> at the top.</li></ol>'),
+
+    A('drag', 'Move or edit a shift', 'drag move shift change day reassign edit',
+      '<p>Need to adjust a shift? You have two easy options:</p><ul>' +
+      '<li><b>Drag and drop (Computer):</b> Click and drag any shift box to a different day or onto another employee’s row.</li>' +
+      '<li><b>Tap to edit (Phone or Computer):</b> Click or tap any shift box to change the person, date, start/end times, or delete it.</li></ul>'),
+
+    A('publish', 'Publish the schedule to your team', 'publish release notify send schedule',
+      '<p>Draft shifts stay hidden from staff until you publish them:</p><ol>' +
+      '<li><b>Step 1:</b> Review your draft shifts on the <b>Schedule</b> page.</li>' +
+      '<li><b>Step 2:</b> Click <b>Publish week</b> at the top right.</li>' +
+      '<li><b>Step 3:</b> All shifts for that week become live immediately on your employees’ dashboards.</li></ol>'),
+
+    A('copy', 'Copy last week’s schedule', 'copy last week duplicate reuse',
+      '<p>Save time by reusing a schedule you already built:</p><ol>' +
+      '<li><b>Step 1:</b> Open the week you want to copy on the <b>Schedule</b> page.</li>' +
+      '<li><b>Step 2:</b> Click <b>Copy last week</b> at the top.</li>' +
+      '<li><b>Step 3:</b> All shifts copy forward into the next week as drafts so you can tweak them before publishing.</li></ol>'),
+
+    A('open', 'Open shifts your team can claim', 'open shift claim unassigned cover pickup',
+      '<p>Need someone to pick up an extra shift without calling around?</p><ol>' +
+      '<li><b>Step 1:</b> On the <b>Schedule</b> page, click <b>+</b> in the bottom <b>Open shifts</b> row (or leave Employee set to "Open shift").</li>' +
+      '<li><b>Step 2:</b> Click <b>Publish week</b>.</li>' +
+      '<li><b>Step 3:</b> Staff see the open shift on their <b>Dashboard</b> and click <b>Claim</b>. The first person to claim it gets the shift automatically.</li></ol>'),
+
+    A('conflict', 'Red border warning on a shift', 'conflict overlap double booked red border warning',
+      '<p>If a shift shows a red warning outline, it means that employee already has another overlapping shift scheduled on the same day.</p>' +
+      '<p>Click the shift to adjust the times or move it to someone else so you never accidentally double-book a team member.</p>'),
+
+    A('clock', 'Clock in and clock out', 'clock in out time punch start work',
+      '<p>Tracking work hours is simple from any phone or computer:</p><ol>' +
+      '<li><b>Step 1:</b> Open <b>Time clock</b> in the menu.</li>' +
+      '<li><b>Step 2:</b> Click <b>Clock in</b> when your shift starts.</li>' +
+      '<li><b>Step 3:</b> Click <b>Clock out</b> when your shift ends. Your total hours are calculated and sent to Timesheets automatically.</li></ol>'),
+
+    A('break', 'Track meal and rest breaks', 'break pause lunch unpaid',
+      '<p>While you are clocked in:</p><ol>' +
+      '<li><b>Step 1:</b> Click <b>Start break</b> when you step away.</li>' +
+      '<li><b>Step 2:</b> Click <b>End break</b> when you return to work.</li></ol>' +
+      '<p>Your break time is tracked cleanly alongside your shift.</p>'),
+
+    A('approve', 'Review and approve timesheets', 'approve timesheet hours sign off manager',
+      '<p>Before running payroll, review your team’s recorded hours:</p><ol>' +
+      '<li><b>Step 1:</b> Open <b>Timesheets</b> from the left menu.</li>' +
+      '<li><b>Step 2:</b> Use the arrows at the top to pick the week you want to review.</li>' +
+      '<li><b>Step 3:</b> Click <b>Approve</b> next to an individual entry, or click <b>Approve all</b> at the top right to sign off on the whole week.</li></ol>'),
+
+    A('ot', 'Overtime and double time rules', 'overtime double time threshold rules pay',
+      '<p>Staff-U-Lator calculates overtime based on the rules you set for your business:</p><ol>' +
+      '<li><b>Step 1:</b> Open <b>Settings</b>.</li>' +
+      '<li><b>Step 2:</b> Set your <b>Daily overtime after (h)</b> (default is 8 hours) and <b>Double time after (h)</b> (default is 12 hours).</li>' +
+      '<li><b>Step 3:</b> Click <b>Save settings</b>.</li></ol>'),
+
+    A('timeoff', 'Request and approve time off', 'time off vacation sick holiday request approve deny',
+      '<p><b>For employees requesting time off:</b></p><ol>' +
+      '<li>Open <b>Time off</b> and click <b>Request time off</b>.</li>' +
+      '<li>Pick your start date, end date, and reason (Vacation, Personal, Sick, or Unpaid), then click <b>Send request</b>.</li></ol>' +
+      '<p><b>For managers approving requests:</b></p><ol>' +
+      '<li>Open <b>Time off</b> and look under the <b>Waiting</b> section.</li>' +
+      '<li>Click <b>Approve</b> or <b>Deny</b>—the employee sees their updated status right away.</li></ol>'),
+
+    A('announce', 'Send team announcements', 'announcement notice broadcast message everyone news',
+      '<p>Need to share an update with everyone at once?</p><ol>' +
+      '<li><b>Step 1:</b> Open <b>Announcements</b> in the menu.</li>' +
+      '<li><b>Step 2:</b> Type your message in the box and click <b>Post to everyone</b>.</li>' +
+      '<li><b>Step 3:</b> Your note appears right on every team member’s Dashboard when they log in.</li></ol>'),
+
+    A('pricing', 'Plans, pricing, and free tier', 'price pricing cost plan free pro monthly yearly billing cancel refund',
+      '<p>Simple, flat pricing per business—never per employee:</p><ul>' +
+      '<li><b>Free Forever ($0):</b> Up to 3 team members, weekly scheduling, time clock, and timesheets.</li>' +
+      '<li><b>Pro Monthly ($19.99/month):</b> Unlimited team members, unlimited scheduling, open shifts, time off approvals, and backups.</li>' +
+      '<li><b>Pro Yearly ($199.99/year):</b> Everything in Pro Monthly with <b>2 months free</b>.</li></ul>' +
+      '<p>No contracts—cancel anytime in one click, plus a 14-day no-questions-asked refund policy. <a href="#/pricing">View Pricing</a></p>'),
+
+    A('install', 'Add Staff-U-Lator to your phone home screen', 'install home screen app phone android iphone',
+      '<p>You can put Staff-U-Lator right on your phone’s home screen like a regular app:</p><ul>' +
+      '<li><b>iPhone (Safari):</b> Tap the <b>Share</b> button at the bottom of your screen, scroll down, and tap <b>Add to Home Screen</b>.</li>' +
+      '<li><b>Android (Chrome):</b> Tap the <b>three dots</b> in the top right corner and tap <b>Add to Home screen</b> or <b>Install app</b>.</li></ul>'),
+
+    A('theme', 'Switch between Light and Dark mode', 'dark light theme night appearance',
+      '<p>To switch between light and dark colors:</p><ol>' +
+      '<li><b>Step 1:</b> Click <b>My account</b> at the bottom of the left menu.</li>' +
+      '<li><b>Step 2:</b> Click <b>Toggle dark mode</b>.</li></ol>')
   ];
 
-  const SUGGEST = ['Getting started', 'Add an employee', 'Build a schedule', 'Publish a week',
-    'Clock in and out', 'Back up your data', 'Why is my schedule empty on another device?', 'What this app cannot do yet'];
+  const SUGGEST = [
+    'Getting started in 5 easy steps',
+    'Try the live demo',
+    'Is my business and employee data safe?',
+    'Add an employee',
+    'Build a weekly schedule',
+    'Clock in and clock out',
+    'Plans, pricing, and free tier'
+  ];
 
   let panel, msgs, input, fab, opened = false;
 
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
 
   function search(q) {
     const words = q.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2);
@@ -233,18 +228,20 @@
       return;
     }
     if (/^(thanks|thank you|cheers)\b/i.test(text)) {
-      bubble('<p>Any time. Press the ? button whenever you need it.</p>');
+      bubble('<p>You’re welcome! Click the <b>?</b> button anytime you need a hand.</p>');
       return;
     }
 
     const hits = search(text);
     if (!hits.length) {
-      bubble('<p>I do not have that one. Try different words, or pick a topic.</p>');
-      chips(SUGGEST.slice(0, 4));
+      bubble('<p>I didn’t quite catch that—try picking one of these helpful topics below:</p>');
+      chips(SUGGEST.slice(0, 5));
       return;
     }
+
     const top = hits[0].a;
     bubble('<p><b>' + esc(top.title) + '</b></p>' + top.body);
+
     if (hits.length > 1) {
       const wrap = document.createElement('div');
       wrap.className = 'help-chips';
@@ -256,13 +253,12 @@
         b.addEventListener('click', () => ask(h.a.title));
         wrap.append(b);
       });
-      bubble('<p class="muted" style="font-size:.8rem;margin:.2rem 0 0">Related:</p>').append(wrap);
+      bubble('<p class="muted" style="font-size:.8rem;margin:.2rem 0 0">Related guides:</p>').append(wrap);
     }
   }
 
   function greet() {
-    bubble('<p>Hi. I am the built-in guide and I know every screen in this app.</p>' +
-      '<p>Ask me anything, or start with one of these.</p>');
+    bubble('<p>Hi there! I’m your Staff-U-Lator guide. Ask me any question, or tap a topic below for simple step-by-step instructions:</p>');
     chips(SUGGEST);
   }
 
@@ -272,21 +268,21 @@
     fab.className = 'help-fab';
     fab.id = 'help-fab';
     fab.textContent = '?';
-    fab.setAttribute('aria-label', 'Open help chat');
+    fab.setAttribute('aria-label', 'Open help guide');
     fab.setAttribute('aria-expanded', 'false');
     fab.addEventListener('click', toggle);
 
     panel = document.createElement('section');
     panel.className = 'help-panel';
     panel.id = 'help-panel';
-    panel.setAttribute('aria-label', 'Help chat');
+    panel.setAttribute('aria-label', 'Help guide');
     panel.hidden = true;
     panel.innerHTML =
       '<div class="help-head"><strong>How can I help?</strong>' +
       '<button type="button" class="icon-btn" id="help-close" aria-label="Close help">✕</button></div>' +
       '<div class="help-msgs" id="help-msgs" aria-live="polite"></div>' +
-      '<div class="help-foot">Answers come from a built-in guide. No connection needed.</div>' +
-      '<form class="help-form" id="help-form"><input id="help-input" placeholder="Ask how to do something" aria-label="Your question" autocomplete="off">' +
+      '<div class="help-foot">Simple step-by-step guide · Always available</div>' +
+      '<form class="help-form" id="help-form"><input id="help-input" placeholder="Ask a question..." aria-label="Your question" autocomplete="off">' +
       '<button type="submit" class="btn btn-primary btn-sm">Send</button></form>';
 
     document.body.append(fab, panel);
