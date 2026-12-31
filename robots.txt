@@ -1,4 +1,3 @@
 User-agent: *
 Allow: /
-
-Sitemap: https://staff-u-lator.github.io/Staff-U-Lator/sitemap.xml
+Sitemap: https://github.io
