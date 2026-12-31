@@ -621,4 +621,8 @@ function render() {
   if (!ME) { if (!BIZ) renderAuth('login'); return; }
   if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
   const r = route()[0] || 'dashboard';
-  const links = NAV.map(([id, label, ic]) => '<a class="navlink' + (r === id ? ' active' : '') + '" href="#/' + id +
+  const links = NAV.map(([id, label, ic]) => {
+    const cls = 'navlink' + (r === id ? ' active' : '');
+    return '<a class="' + cls + '" href="#/' + id + '"><span class="ic">' + ic + '</span>' + esc(label) + '</a>';
+  }).join('');
+  qs('#app
