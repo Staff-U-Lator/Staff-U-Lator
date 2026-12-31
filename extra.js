@@ -1,13 +1,37 @@
 'use strict';
 window.registerExtras = function (VIEWS, ctx) {
-  const { sb, qs, qsa, esc, money, num, avatar, fullName, can, toast, modal, loadContext, todayISO, addDays, startOfWeek, fmtDate, hrsOf, route, logo, renderAuth, renderReset, exitDemo } = ctx;
+  const { sb, qs, qsa, esc, num, avatar, fullName, can, toast, modal, loadContext, todayISO, addDays, startOfWeek, fmtDate, hrsOf, route, logo, renderAuth, renderReset, exitDemo } = ctx;
+
+  function detectCurrency() {
+    const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+    const lang = (navigator.language || 'en-US').toUpperCase();
+    if (tz.startsWith('Europe/London') || lang.endsWith('-GB')) return 'GBP';
+    if (tz.startsWith('Europe/') || lang.endsWith('-DE') || lang.endsWith('-FR') || lang.endsWith('-ES') || lang.endsWith('-IT') || lang.endsWith('-NL') || lang.endsWith('-IE')) return 'EUR';
+    if (tz.startsWith('Australia/') || lang.endsWith('-AU')) return 'AUD';
+    if (tz.startsWith('Pacific/Auckland') || lang.endsWith('-NZ')) return 'NZD';
+    if (tz.startsWith('Asia/Tokyo') || lang.endsWith('-JP')) return 'JPY';
+    if (tz.startsWith('Asia/Kolkata') || lang.endsWith('-IN')) return 'INR';
+    if (lang.endsWith('-CA') || tz.startsWith('America/Toronto') || tz.startsWith('America/Vancouver') || tz.startsWith('America/Edmonton') || tz.startsWith('America/Winnipeg') || tz.startsWith('America/Halifax')) return 'CAD';
+    if (lang.endsWith('-MX') || tz.startsWith('America/Mexico_City')) return 'MXN';
+    return 'USD';
+  }
+
+  function fmtMoney(amount, currency) {
+    try {
+      return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency }).format(Number(amount) || 0);
+    } catch (e) {
+      return (Number(amount) || 0).toFixed(2) + ' ' + currency;
+    }
+  }
 
   VIEWS.payroll = {
     guard: () => can('payrates') || can('timesheets'),
     render(el) {
       const BIZ = window.__BIZ(), TEAM = window.__TEAM(), DEMO = window.__DEMO();
-      const anchor = startOfWeek(route()[1] || todayISO(), BIZ.week_start);
+      const parts = route();
+      const anchor = startOfWeek(parts[1] || todayISO(), BIZ.week_start);
       const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(anchor, i));
+      const cur = (BIZ && BIZ.currency) || detectCurrency();
       (async () => {
         const list = DEMO ? DEMO.punches.filter(p => p.date >= days[0] && p.date <= days[6] && p.clock_out) : ((await sb.from('punches').select('*').gte('date', days[0]).lte('date', days[6]).not('clock_out', 'is', null)).data || []);
         const ot1 = Number(BIZ.ot_daily) || 8, ot2 = Number(BIZ.ot_double) || 12;
@@ -25,17 +49,17 @@ window.registerExtras = function (VIEWS, ctx) {
           return { emp, reg, ot, dbl, totalHrs: reg + ot + dbl, rate, gross };
         });
         const grandTotal = rows.reduce((sum, r) => sum + r.gross, 0);
-        el.innerHTML = '<div class="spread"><h2>Payroll summary</h2><div class="row"><button class="btn btn-sm" id="prev">←</button><strong>' + esc(fmtDate(days[0])) + ' – ' + esc(fmtDate(days[6])) + '</strong><button class="btn btn-sm" id="next">→</button><button class="btn btn-sm btn-primary" id="csv">Export CSV</button></div></div>' +
+        el.innerHTML = '<div class="spread"><h2>Payroll summary</h2><div class="row"><button class="btn btn-sm" id="pPrev">&larr;</button><strong>' + esc(fmtDate(days[0])) + ' &ndash; ' + esc(fmtDate(days[6])) + '</strong><button class="btn btn-sm" id="pNext">&rarr;</button><button class="btn btn-sm btn-primary" id="pCsv">Export CSV</button></div></div>' +
           '<p class="muted">Estimated gross pay from completed punches (' + ot1 + 'h daily OT at 1.5x, ' + ot2 + 'h double-time at 2x).</p>' +
           '<div class="tablewrap"><table><thead><tr><th>Employee</th><th>Rate</th><th>Reg (h)</th><th>OT (h)</th><th>Double (h)</th><th>Total (h)</th><th>Est. Gross</th></tr></thead><tbody>' +
-          rows.map(r => '<tr><td>' + avatar(r.emp) + ' ' + esc(fullName(r.emp)) + '</td><td>' + esc(money(r.rate)) + '</td><td>' + num(r.reg) + '</td><td>' + num(r.ot) + '</td><td>' + num(r.dbl) + '</td><td>' + num(r.totalHrs) + '</td><td><strong>' + esc(money(r.gross)) + '</strong></td></tr>').join('') +
-          '</tbody></table></div><p style="margin-top:.75rem;font-size:1.05rem"><strong>Total Estimated Payroll: ' + esc(money(grandTotal)) + ' USD</strong></p>';
+          rows.map(r => '<tr><td>' + avatar(r.emp) + ' ' + esc(fullName(r.emp)) + '</td><td>' + esc(fmtMoney(r.rate, cur)) + '</td><td>' + num(r.reg) + '</td><td>' + num(r.ot) + '</td><td>' + num(r.dbl) + '</td><td>' + num(r.totalHrs) + '</td><td><strong>' + esc(fmtMoney(r.gross, cur)) + '</strong></td></tr>').join('') +
+          '</tbody></table></div><p style="margin-top:.75rem;font-size:1.05rem"><strong>Total Estimated Payroll: ' + esc(fmtMoney(grandTotal, cur)) + ' ' + esc(cur) + '</strong></p>';
 
-        qs('#prev').onclick = () => { history.replaceState(null, '', '#/payroll/' + addDays(anchor, -7)); window.render(); };
-        qs('#next').onclick = () => { history.replaceState(null, '', '#/payroll/' + addDays(anchor, 7)); window.render(); };
-        qs('#csv').onclick = () => {
-          const lines = [['Employee', 'Email', 'Hourly Rate', 'Regular Hours', 'Overtime Hours', 'Double Time Hours', 'Total Hours', 'Estimated Gross Pay']];
-          rows.forEach(r => lines.push([fullName(r.emp), r.emp.email, r.rate.toFixed(2), r.reg.toFixed(2), r.ot.toFixed(2), r.dbl.toFixed(2), r.totalHrs.toFixed(2), r.gross.toFixed(2)]));
+        qs('#pPrev').onclick = () => { history.replaceState(null, '', '#/payroll/' + addDays(anchor, -7)); window.render(); };
+        qs('#pNext').onclick = () => { history.replaceState(null, '', '#/payroll/' + addDays(anchor, 7)); window.render(); };
+        qs('#pCsv').onclick = () => {
+          const lines = [['Employee', 'Email', 'Currency', 'Hourly Rate', 'Regular Hours', 'Overtime Hours', 'Double Time Hours', 'Total Hours', 'Estimated Gross Pay']];
+          rows.forEach(r => lines.push([fullName(r.emp), r.emp.email, cur, r.rate.toFixed(2), r.reg.toFixed(2), r.ot.toFixed(2), r.dbl.toFixed(2), r.totalHrs.toFixed(2), r.gross.toFixed(2)]));
           const csv = lines.map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
           const a = document.createElement('a');
           a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -55,7 +79,7 @@ window.registerExtras = function (VIEWS, ctx) {
         el.innerHTML = '<div class="spread"><h2>Hiring &amp; Interviews</h2><button class="btn btn-primary" id="addCand">Add candidate</button></div>' +
           '<p class="muted">Track applicants, schedule job interviews, and convert hired candidates into team members in one click.</p>' +
           '<div class="tablewrap"><table><thead><tr><th>Candidate</th><th>Position</th><th>Interview</th><th>Status</th><th>Notes</th><th></th></tr></thead><tbody>' +
-          (list.map(c => '<tr><td><strong>' + esc(c.full_name) + '</strong><br><small class="muted">' + esc(c.email) + (c.phone ? ' · ' + esc(c.phone) : '') + '</small></td><td>' + esc(c.role_applied) + '</td><td>' + esc(c.interview_at || 'Not set') + '</td><td><span class="pill ' + (c.status === 'Hired' ? 'approved' : 'pending') + '">' + esc(c.status) + '</span></td><td><small>' + esc(c.notes || '—') + '</small></td><td class="row"><button class="btn btn-sm" data-editc="' + c.id + '">Edit</button><button class="btn btn-sm btn-primary" data-hire="' + c.id + '">Hire</button></td></tr>').join('') || '<tr><td colspan="6" class="empty">No candidates yet. Click "Add candidate" to log an applicant or interview.</td></tr>') +
+          (list.map(c => '<tr><td><strong>' + esc(c.full_name) + '</strong><br><small class="muted">' + esc(c.email) + (c.phone ? ' &middot; ' + esc(c.phone) : '') + '</small></td><td>' + esc(c.role_applied) + '</td><td>' + esc(c.interview_at || 'Not set') + '</td><td><span class="pill ' + (c.status === 'Hired' ? 'approved' : 'pending') + '">' + esc(c.status) + '</span></td><td><small>' + esc(c.notes || '&mdash;') + '</small></td><td class="row"><button class="btn btn-sm" data-editc="' + c.id + '">Edit</button><button class="btn btn-sm btn-primary" data-hire="' + c.id + '">Hire</button></td></tr>').join('') || '<tr><td colspan="6" class="empty">No candidates yet. Click "Add candidate" to log an applicant or interview.</td></tr>') +
           '</tbody></table></div>';
 
         qs('#addCand').onclick = () => candModal(null);
@@ -138,7 +162,7 @@ window.registerExtras = function (VIEWS, ctx) {
       el.innerHTML = '<div class="banner warn" style="display:flex;justify-content:space-between;align-items:center;gap:1rem"><span><strong>Demo Mode:</strong> You are viewing a sample business (Bluebird Cafe).</span><button class="btn btn-sm" id="exitDemoBtn">Exit Demo</button></div>';
       qs('#exitDemoBtn').onclick = () => exitDemo();
     } else if (!planOk && ME.role === 'owner') {
-      el.innerHTML = '<div class="banner warn">You are on the free plan — three team members and one week of schedule. <a href="#/billing">Upgrade for unlimited</a>.</div>';
+      el.innerHTML = '<div class="banner warn">You are on the free plan &mdash; three team members and one week of schedule. <a href="#/billing">Upgrade for unlimited</a>.</div>';
     }
     const view = VIEWS[r] || VIEWS.dashboard;
     if (view.guard && !view.guard()) { el.insertAdjacentHTML('beforeend', '<p>You do not have access to that page.</p>'); return; }
