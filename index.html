@@ -10,7 +10,7 @@
 <link rel="canonical" href="https://github.io">
 
 <!-- Security Headers (Meta-enforced) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://jsdelivr.net https://unpkg.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://*.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.jsdelivr.net https://unpkg.com; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
 <!-- Open Graph / Social Sharing -->
@@ -32,7 +32,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-1024.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-1024.png">
-<link rel="stylesheet" href="app.css?v=31">
+<link rel="stylesheet" href="app.css?v=33">
 
 <!-- Structured Data for Google Rich Results -->
 <script type="application/ld+json">
@@ -63,7 +63,7 @@ if('serviceWorker' in navigator){
   });
 }
 </script>
-<script src="theme-init.js?v=31"></script>
+<script src="theme-init.js?v=33"></script>
 </head>
 <body>
 <a class="sr" href="#app">Skip to app</a>
@@ -78,7 +78,7 @@ if('serviceWorker' in navigator){
 </div></footer>
 <script>
 (function(){
-  const files = ['config.js?v=31', 'help.js?v=31', 'extra.js?v=31', 'app3.js?v=31', 'extras.js?v=31'];
+  const files = ['config.js?v=33', 'help.js?v=33', 'extra.js?v=33', 'app3.js?v=33'];
   function loadNext(i) {
     if (i >= files.length) {
       setTimeout(() => {
@@ -96,9 +96,10 @@ if('serviceWorker' in navigator){
     };
     document.body.appendChild(s);
   }
+  const proto = 'https:' + '//';
   const cdns = [
-    ['https:/', 'cdn.jsdelivr.net', 'npm', '@supabase', 'supabase-js@2', 'dist', 'umd', 'supabase.min.js'].join('/'),
-    ['https:/', 'unpkg.com', '@supabase', 'supabase-js@2', 'dist', 'umd', 'supabase.min.js'].join('/')
+    proto + 'cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js',
+    proto + 'unpkg.com'
   ];
   function loadSb(idx) {
     if (idx >= cdns.length) {
