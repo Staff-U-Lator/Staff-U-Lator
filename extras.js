@@ -258,7 +258,7 @@ div[id*="netlify-badge"]{
       '<li>Open shifts and time off with a real approval trail</li>' +
       '</ul>' +
       '<div class="hero-cta"><a class="btn btn-primary btn-lg" href="#start" id="x-start">Start free</a><a class="btn btn-lg" href="#/pricing" id="x-price">See pricing</a></div>' +
-      '<p class="fineprint"><span class="price-tag">$19.99/month</span> after your first three staff. Cancel anytime · 14-day refund.</p>';
+      '<p class="fineprint"><span class="price-tag">$19.99 USD/month</span> after your first three staff. Cancel anytime · 14-day refund.</p>';
     const side = document.createElement('div');
     side.className = 'landing-side';
     side.append(card);
@@ -330,7 +330,7 @@ div[id*="netlify-badge"]{
 
   function drawPricing() {
     shell('Pricing', `
-      <p class="muted">One flat price per business. No per-employee fees, no contracts.</p>
+      <p class="muted">One flat price per business in US Dollars (USD). No per-employee fees, no contracts.</p>
       <div class="pricing">
         <div class="price-card">
           <h3>Free</h3>
@@ -346,7 +346,7 @@ div[id*="netlify-badge"]{
         <div class="price-card feat">
           <span class="tag">Most popular</span>
           <h3>Pro — monthly</h3>
-          <div class="price-amt">$19.99<span> /month</span></div>
+          <div class="price-amt">$19.99 USD<span> /month</span></div>
           <ul>
             <li>Unlimited team members</li>
             <li>Unlimited scheduling</li>
@@ -358,7 +358,7 @@ div[id*="netlify-badge"]{
         </div>
         <div class="price-card">
           <h3>Pro — yearly</h3>
-          <div class="price-amt">$199.99<span> /year</span></div>
+          <div class="price-amt">$199.99 USD<span> /year</span></div>
           <ul>
             <li>Everything in monthly</li>
             <li>Two months free</li>
@@ -368,7 +368,7 @@ div[id*="netlify-badge"]{
           <a class="btn" href="${link(window.YEARLY)}" target="_blank" rel="noopener">Choose yearly</a>
         </div>
       </div>
-      <p class="muted" style="font-size:.85rem">Payment is handled by Stripe. Card details never touch Staff-U-Lator. Cancel any time — access continues to the end of the paid period. 14-day refund, no questions asked.</p>
+      <p class="muted" style="font-size:.85rem">All prices are in US Dollars (USD). Payment is handled by Stripe. Card details never touch Staff-U-Lator. Cancel any time — access continues to the end of the paid period. 14-day refund, no questions asked.</p>
     `);
   }
 
@@ -400,12 +400,12 @@ div[id*="netlify-badge"]{
         <div class="pricing">
           <div class="price-card feat">
             <h3>Monthly</h3>
-            <div class="price-amt">$19.99<span> /month</span></div>
+            <div class="price-amt">$19.99 USD<span> /month</span></div>
             <a class="btn btn-primary" href="${link(window.MONTHLY)}" target="_blank" rel="noopener">Choose monthly</a>
           </div>
           <div class="price-card">
             <h3>Yearly</h3>
-            <div class="price-amt">$199.99<span> /year</span></div>
+            <div class="price-amt">$199.99 USD<span> /year</span></div>
             <a class="btn" href="${link(window.YEARLY)}" target="_blank" rel="noopener">Choose yearly</a>
           </div>
         </div>
@@ -416,7 +416,7 @@ div[id*="netlify-badge"]{
           <li>Cancel any time; access runs to the end of the paid period.</li>
           <li>Failed payments retry automatically and you are emailed.</li>
           <li>14-day refund, no questions asked.</li>
-          <li>Prices in US dollars.</li>
+          <li>All prices are billed in US Dollars (USD).</li>
         </ul>
       </div>
     `);
@@ -427,7 +427,7 @@ div[id*="netlify-badge"]{
       <p class="muted">Last updated 30 December 2026.</p>
       <h2>1. The service</h2><p>Staff-U-Lator is employee scheduling and workforce management software for small businesses.</p>
       <h2>2. Accounts</h2><p>You are responsible for your account details and password, and must be authorised to act for the business you register.</p>
-      <h2>3. Plans and payment</h2><p>The free plan covers three team members and one week of schedule. Paid plans are $19.99/month or $199.99/year via Stripe and renew automatically until cancelled.</p>
+      <h2>3. Plans and payment</h2><p>The free plan covers three team members and one week of schedule. Paid plans are $19.99 USD/month or $199.99 USD/year via Stripe and renew automatically until cancelled.</p>
       <h2>4. Cancellation</h2><p>Cancel any time from Billing. Access continues to the end of the paid period.</p>
       <h2>5. Refunds</h2><p>See the <a href="#/refund">refund policy</a>.</p>
       <h2>6. Your data</h2><p>You own your data. See the <a href="#/privacy">privacy policy</a>. Keep your own backups.</p>
