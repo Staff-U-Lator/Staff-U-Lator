@@ -12,14 +12,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-1024.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-1024.png">
-<link rel="stylesheet" href="app.css?v=21">
+<link rel="stylesheet" href="app.css?v=22">
 <script>
 if(!location.hash)history.replaceState(null,'','#/');
 if('serviceWorker' in navigator){
   navigator.serviceWorker.getRegistrations().then(regs=>regs.forEach(r=>r.unregister()));
 }
 </script>
-<script src="theme-init.js?v=21"></script>
+<script src="theme-init.js?v=22"></script>
 <script>
 window.addEventListener('error',e=>{
   if(!document.body)return;
@@ -50,7 +50,7 @@ window.addEventListener('unhandledrejection',e=>{
 </div></footer>
 <script>
 (function(){
-  const files = ['config.js?v=21', 'help.js?v=21', 'app3.js?v=21', 'extras.js?v=21'];
+  const files = ['config.js?v=22', 'help.js?v=22', 'extra.js?v=22', 'app3.js?v=22', 'extras.js?v=22'];
   function loadNext(i) {
     if (i >= files.length) {
       setTimeout(() => {
