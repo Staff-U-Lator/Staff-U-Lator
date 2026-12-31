@@ -282,14 +282,30 @@ div[id*="netlify-badge"]{
     });
   }
 
+  function goBack() {
+    if (ME) {
+      location.hash = '#/dashboard';
+      if (typeof render === 'function') render();
+    } else {
+      history.replaceState(null, '', '#/');
+      if (typeof renderAuth === 'function') renderAuth('login');
+    }
+  }
+
   function shell(title, html) {
     const c = document.getElementById('content');
     if (c) {
       c.innerHTML = '<h2>' + title + '</h2>' + html;
       return;
     }
-    document.getElementById('app').innerHTML =
-      '<div class="standalone"><a class="back" href="#/">← Back</a><h1>' + title + '</h1>' + html + '</div>';
+    const app = document.getElementById('app');
+    app.innerHTML =
+      '<div class="standalone"><a class="back" href="#/" id="x-back">← Back</a><h1>' + title + '</h1>' + html + '</div>';
+    const bk = document.getElementById('x-back');
+    if (bk) bk.onclick = e => { e.preventDefault(); goBack(); };
+    app.querySelectorAll('[data-go-home]').forEach(el => {
+      el.onclick = e => { e.preventDefault(); goBack(); };
+    });
   }
 
   const link = base => base + (BIZ ? '?client_reference_id=' + BIZ.id + (ME ? '&prefilled_email=' + encodeURIComponent(ME.email) : '') : '');
@@ -314,7 +330,7 @@ div[id*="netlify-badge"]{
             <li>Time clock and timesheets</li>
             <li>Built-in help assistant</li>
           </ul>
-          <a class="btn" href="#/">Start free</a>
+          <a class="btn" href="#/" data-go-home="1">Start free</a>
         </div>
         <div class="price-card feat">
           <span class="tag">Most popular</span>
