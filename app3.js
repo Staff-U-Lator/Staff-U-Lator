@@ -942,4 +942,31 @@ function render() {
   const r = route()[0] || 'dashboard';
   const links = NAV.map(([id, label, ic]) => '<a class="navlink' + (r === id ? ' active' : '') + '" href="#/' + id + '"><span class="ic">' + ic + '</span>' + esc(label) + '</a>').join('');
   $('#app').innerHTML = '<div class="shell"><aside class="sidebar" id="sb"><div class="brand"><img class="mark" src="' + esc(logo()) + '" alt="">Staff-U-Lator</div>' + links + '</aside>' +
-    '<div class="main"><div class
+    '<div class="main"><div class="topbar"><button class="icon-btn hamburger" id="hbg">☰</button><div class="bizname">' + esc(BIZ ? BIZ.name : '') + '</div><div style="margin-left:auto">' + avatar(ME) + '</div></div>' +
+    '<div class="content" id="content"></div></div></div>';
+  $('#hbg').onclick = () => $('#sb').classList.toggle('open');
+  $$('.navlink', $('#sb')).forEach(a => a.onclick = e => {
+    e.preventDefault();
+    $('#sb').classList.remove('open');
+    const target = a.getAttribute('href');
+    history.replaceState(null, '', target);
+    render();
+  });
+  const el = $('#content');
+  if (DEMO) {
+    el.innerHTML = '<div class="banner warn" style="display:flex;justify-content:space-between;align-items:center;gap:1rem"><span><strong>Demo Mode:</strong> You are viewing a sample business (Bluebird Cafe).</span><button class="btn btn-sm" id="exitDemoBtn">Exit Demo</button></div>';
+    $('#exitDemoBtn').onclick = () => exitDemo();
+  } else if (!planOk() && ME.role === 'owner') {
+    el.innerHTML = '<div class="banner warn">You are on the free plan — three team members and one week of schedule. <a href="#/billing">Upgrade for unlimited</a>.</div>';
+  }
+  const view = VIEWS[r] || VIEWS.dashboard;
+  if (view.guard && !view.guard()) {
+    el.insertAdjacentHTML('beforeend', '<p>You do not have access to that page.</p>');
+    return;
+  }
+  const holder = document.createElement('div');
+  el.append(holder);
+  view.render(holder);
+}
+
+/* ---------- boot ----------
