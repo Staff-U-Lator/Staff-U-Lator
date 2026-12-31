@@ -120,9 +120,7 @@ function withTimeout(promise, ms) {
 
 async function loadContext() {
   if (DEMO) return true;
-  if (location.hash.includes('error=')) {
-    history.replaceState(null, '', '#/');
-  }
+  if (location.hash.includes('error=')) history.replaceState(null, '', '#/');
   try {
     const res = await withTimeout(sb.auth.getSession(), 8000);
     const session = res && res.data ? res.data.session : null;
@@ -161,29 +159,29 @@ function renderAuth(mode) {
 
   $('#app').innerHTML = '<div class="auth"><div class="card">' +
     '<img class="bigmark" src="icon-1024.png" alt="Staff-U-Lator">' +
-    '<h1>STAFF-U-LATOR</h1><p class="muted">' + (m === 'signup' ? 'Two minutes to set up. No card needed.' : m === 'login' ? 'Log in to continue.' : 'We will email you a reset link from Supabase Auth.') + '</p>' +
+    '<h1>STAFF-U-LATOR</h1><p class="muted">' + (m === 'signup' ? 'Two minutes to set up. No card needed.' : m === 'login' ? 'Log in to continue.' : m === 'resend' ? 'Enter your email to get a new confirmation link.' : 'We will email you a reset link.') + '</p>' +
     (m === 'signup'
       ? '<div class="field"><label>Business name</label><input id="w1" placeholder="Bluebird Cafe"></div>' +
         '<div class="field"><label>Your name</label><input id="w2" placeholder="Sam Rivera"></div>' +
         '<div class="field"><label>Email</label><input id="w3" type="email" placeholder="you@example.com"></div>' +
         '<div class="field"><label>Password (8+ characters)</label><input id="w4" type="password"></div>' +
         '<button class="btn btn-primary" id="go" style="width:100%">Create business</button>' +
-        '<p class="muted" style="margin-top:.55rem;font-size:.78rem">Note: Your confirmation email will arrive from <strong>Supabase Auth</strong> (noreply@mail.app.supabase.io).</p>' +
         '<p class="muted" style="margin-top:.65rem;font-size:.85rem">Already have an account? <a href="#" id="toLogin">Log in</a></p>' + demoBlock
       : m === 'login'
       ? '<div class="field"><label>Email</label><input id="l1" type="email"></div>' +
         '<div class="field"><label>Password</label><input id="l2" type="password"></div>' +
         '<button class="btn btn-primary" id="go" style="width:100%">Log in</button>' +
-        '<p class="muted" style="margin-top:.75rem;font-size:.85rem"><a href="#" id="toForgot">Forgot your password?</a></p>' +
+        '<p class="muted" style="margin-top:.75rem;font-size:.85rem"><a href="#" id="toForgot">Forgot your password?</a> · <a href="#" id="toResend">Resend confirmation email</a></p>' +
         '<p class="muted" style="font-size:.85rem">New here? <a href="#" id="toSignup">Create a business</a></p>' + demoBlock
       : '<div class="field"><label>Email</label><input id="l1" type="email"></div>' +
-        '<button class="btn btn-primary" id="go" style="width:100%">Send reset link</button>' +
+        '<button class="btn btn-primary" id="go" style="width:100%">' + (m === 'resend' ? 'Resend confirmation email' : 'Send reset link') + '</button>' +
         '<p class="muted" style="margin-top:.75rem;font-size:.85rem"><a href="#" id="toLogin">Back to log in</a></p>') +
     '</div></div>';
 
   if ($('#toLogin')) $('#toLogin').onclick = e => { e.preventDefault(); renderAuth('login'); };
   if ($('#toSignup')) $('#toSignup').onclick = e => { e.preventDefault(); renderAuth('signup'); };
   if ($('#toForgot')) $('#toForgot').onclick = e => { e.preventDefault(); renderAuth('forgot'); };
+  if ($('#toResend')) $('#toResend').onclick = e => { e.preventDefault(); renderAuth('resend'); };
   if ($('#demo')) $('#demo').onclick = () => startDemo();
 
   if (m === 'signup') {
@@ -192,10 +190,16 @@ function renderAuth(mode) {
       if (!biz || !name || !email) return toast('Fill in every field.', 'warn');
       if (pw.length < 8) return toast('Password must be at least 8 characters.', 'warn');
       const parts = name.split(' ');
-      const { error } = await sb.auth.signUp({ email, password: pw, options: { data: { first_name: parts[0], last_name: parts.slice(1).join(' ') } } });
+      const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: { first_name: parts[0], last_name: parts.slice(1).join(' ') } } });
       if (error) return toast(error.message, 'bad');
+      if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        toast('An account with this email already exists. Please log in.', 'warn');
+        renderAuth('login');
+        if ($('#l1')) $('#l1').value = email;
+        return;
+      }
       const { data: { session } } = await sb.auth.getSession();
-      if (!session) return toast('Check your inbox (and spam folder) for a confirmation email from Supabase Auth, then log in.', 'warn');
+      if (!session) return toast('Check your inbox for a confirmation email, then log in.', 'warn');
       const { error: e2 } = await sb.rpc('create_business', { biz_name: biz });
       if (e2 && !String(e2.message).includes('already belong')) return toast(e2.message, 'bad');
       const ok = await loadContext();
@@ -218,7 +222,15 @@ function renderAuth(mode) {
       const email = $('#l1').value.trim().toLowerCase();
       if (!email) return toast('Enter your email.', 'warn');
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-      toast(error ? error.message : 'Reset link sent from Supabase Auth. Check your inbox and spam folder.', error ? 'bad' : '');
+      toast(error ? error.message : 'Reset link sent. Check your inbox and spam folder.', error ? 'bad' : '');
+    };
+  }
+  if (m === 'resend') {
+    $('#go').onclick = async () => {
+      const email = $('#l1').value.trim().toLowerCase();
+      if (!email) return toast('Enter your email.', 'warn');
+      const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + location.pathname } });
+      toast(error ? error.message : 'Confirmation email resent. Check your inbox and spam folder.', error ? 'bad' : '');
     };
   }
 }
@@ -236,10 +248,7 @@ function renderOnboard() {
     const { error } = await sb.rpc('create_business', { biz_name: n });
     if (error && !String(error.message).includes('already belong')) return toast(error.message, 'bad');
     const ok = await loadContext();
-    if (ok) {
-      history.replaceState(null, '', '#/dashboard');
-      render();
-    }
+    if (ok) { history.replaceState(null, '', '#/dashboard'); render(); }
   };
 }
 
@@ -673,4 +682,18 @@ function render() {
   const el = $('#content');
   if (DEMO) {
     el.innerHTML = '<div class="banner warn" style="display:flex;justify-content:space-between;align-items:center;gap:1rem"><span><strong>Demo Mode:</strong> You are viewing a sample business (Bluebird Cafe).</span><button class="btn btn-sm" id="exitDemoBtn">Exit Demo</button></div>';
-    $('#exitDemoBtn').
+    $('#exitDemoBtn').onclick = () => exitDemo();
+  } else if (!planOk() && ME.role === 'owner') {
+    el.innerHTML = '<div class="banner warn">You are on the free plan — three team members and one week of schedule. <a href="#/billing">Upgrade for unlimited</a>.</div>';
+  }
+  const view = VIEWS[r] || VIEWS.dashboard;
+  if (view.guard && !view.guard()) { el.insertAdjacentHTML('beforeend', '<p>You do not have access to that page.</p>'); return; }
+  const holder = document.createElement('div');
+  el.append(holder);
+  view.render(holder);
+}
+
+/* ---------- boot ---------- */
+sb.auth.onAuthStateChange(evt => {
+  if (DEMO) return;
+  if (evt
