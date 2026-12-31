@@ -15,7 +15,7 @@ const fmtLong = s => s ? parseISO(s).toLocaleDateString(undefined, { weekday: 'l
 const startOfWeek = (s, ws) => { const d = parseISO(s); d.setDate(d.getDate() - ((d.getDay() - (ws || 0) + 7) % 7)); return iso(d); };
 const toMin = t => { const p = String(t || '0:0').split(':').map(Number); return (p[0] || 0) * 60 + (p[1] || 0); };
 const spanMin = (a, b) => { let m = toMin(b) - toMin(a); if (m < 0) m += 1440; return m; };
-const breakMin = breaks => (breaks || []).reduce((acc, br) => (br && br.in && br.out) ? acc + spanMin(br.in, br.out) : acc, 0);
+const breakMin = breaks => (breaks || new Array()).reduce((acc, br) => (br && br.in && br.out) ? acc + spanMin(br.in, br.out) : acc, 0);
 const hrsOf = (a, b, breaks) => Math.max(0, spanMin(a, b) - breakMin(breaks)) / 60;
 const money = n => String.fromCharCode(36) + (Number(n) || 0).toFixed(2);
 const num = n => (Number(n) || 0).toFixed(2);
@@ -40,7 +40,7 @@ function fmtLiveClock() {
   return h + ':' + m + ':' + sec + ' ' + (h0 < 12 ? 'AM' : 'PM');
 }
 
-let ME = null, BIZ = null, TEAM = [], DEMO = null, clockTimer = null;
+let ME = null, BIZ = null, TEAM = new Array(), DEMO = null, clockTimer = null;
 window.__BIZ = () => BIZ;
 window.__TEAM = () => TEAM;
 window.__DEMO = () => DEMO;
@@ -91,8 +91,8 @@ function startDemo() {
       { id: 's5', profile_id: null, date: t, start_time: '14:00', end_time: '20:00', note: 'Evening Rush (Claimable)', status: 'published' }
     ],
     punches: [
-      { id: 'p1', profile_id: 'demo-2', profiles: { first_name: 'Maya', last_name: 'Chen' }, date: addDays(wk, 1), clock_in: '08:58', clock_out: '17:04', breaks: [], status: 'approved' },
-      { id: 'p2', profile_id: 'demo-3', profiles: { first_name: 'Jordan', last_name: 'Taylor' }, date: addDays(wk, 2), clock_in: '11:00', clock_out: '19:15', breaks: [], status: 'pending' }
+      { id: 'p1', profile_id: 'demo-2', profiles: { first_name: 'Maya', last_name: 'Chen' }, date: addDays(wk, 1), clock_in: '08:58', clock_out: '17:04', breaks: new Array(), status: 'approved' },
+      { id: 'p2', profile_id: 'demo-3', profiles: { first_name: 'Jordan', last_name: 'Taylor' }, date: addDays(wk, 2), clock_in: '11:00', clock_out: '19:15', breaks: new Array(), status: 'pending' }
     ],
     time_off: [{ id: 'to1', profile_id: 'demo-4', profiles: { first_name: 'Alex', last_name: 'Brooks' }, from_date: addDays(t, 10), to_date: addDays(t, 12), kind: 'Vacation', status: 'pending' }],
     announcements: [
@@ -110,7 +110,7 @@ function startDemo() {
 }
 
 function exitDemo() {
-  DEMO = null; ME = null; BIZ = null; TEAM = [];
+  DEMO = null; ME = null; BIZ = null; TEAM = new Array();
   if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
   if (window.SL && window.SL.set) window.SL.set(null, null);
   history.replaceState(null, '', '#/');
@@ -138,7 +138,7 @@ async function loadContext() {
     BIZ = b || null;
     if (window.SL && window.SL.set) window.SL.set(BIZ, ME);
     const { data: team } = await withTimeout(sb.from('profiles').select('*').eq('business_id', ME.business_id).eq('active', true).order('first_name'), 8000);
-    TEAM = team || [];
+    TEAM = team || new Array();
     return true;
   } catch (e) {
     ME = BIZ = null; if (window.SL && window.SL.set) window.SL.set(null, null); renderAuth('login'); return false;
@@ -269,10 +269,10 @@ VIEWS.dashboard = {
       let open = DEMO ? DEMO.shifts.filter(s => s.date === t && !s.profile_id && s.status === 'published') : (await sb.from('shifts').select('*').eq('date', t).is('profile_id', null).eq('status', 'published')).data;
       let ann = DEMO ? DEMO.announcements.slice(0, 4) : (await sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(4)).data;
       el.innerHTML = '<h2>Good to see you, ' + esc(ME.first_name || 'there') + '</h2><p class="muted">' + esc(fmtLong(t)) + '</p><div class="grid2"><div class="card"><h3>My shifts today</h3>' +
-        ((mine || []).length ? '<ul class="list">' + mine.map(s => '<li><strong>' + esc(fmtTime(s.start_time)) + ' – ' + esc(fmtTime(s.end_time)) + '</strong>' + (s.note ? ' · ' + esc(s.note) : '') + ' <span class="pill ' + s.status + '">' + esc(s.status) + '</span></li>').join('') + '</ul>' : '<p class="muted">Nothing today.</p>') +
+        ((mine || new Array()).length ? '<ul class="list">' + mine.map(s => '<li><strong>' + esc(fmtTime(s.start_time)) + ' – ' + esc(fmtTime(s.end_time)) + '</strong>' + (s.note ? ' · ' + esc(s.note) : '') + ' <span class="pill ' + s.status + '">' + esc(s.status) + '</span></li>').join('') + '</ul>' : '<p class="muted">Nothing today.</p>') +
         '</div><div class="card"><h3>Open shifts</h3>' +
-        ((open || []).length ? '<ul class="list">' + open.map(s => '<li><div><strong>' + esc(fmtTime(s.start_time)) + ' – ' + esc(fmtTime(s.end_time)) + '</strong>' + (s.note ? '<br><small>' + esc(s.note) + '</small>' : '') + '</div><button class="btn btn-sm" data-claim="' + s.id + '">Claim</button></li>').join('') + '</ul>' : '<p class="muted">None today.</p>') +
-        '</div></div>' + ((ann || []).length ? '<div class="card" style="margin-top:1rem"><h3>Announcements</h3><ul class="list">' + ann.map(a => '<li><div>' + esc(a.body) + (a.by_name ? '<br><small class="muted">' + esc(a.by_name) + '</small>' : '') + '</div></li>').join('') + '</ul></div>' : '');
+        ((open || new Array()).length ? '<ul class="list">' + open.map(s => '<li><div><strong>' + esc(fmtTime(s.start_time)) + ' – ' + esc(fmtTime(s.end_time)) + '</strong>' + (s.note ? '<br><small>' + esc(s.note) + '</small>' : '') + '</div><button class="btn btn-sm" data-claim="' + s.id + '">Claim</button></li>').join('') + '</ul>' : '<p class="muted">None today.</p>') +
+        '</div></div>' + ((ann || new Array()).length ? '<div class="card" style="margin-top:1rem"><h3>Announcements</h3><ul class="list">' + ann.map(a => '<li><div>' + esc(a.body) + (a.by_name ? '<br><small class="muted">' + esc(a.by_name) + '</small>' : '') + '</div></li>').join('') + '</ul></div>' : '');
       qsa('[data-claim]', el).forEach(b => b.onclick = async () => {
         if (DEMO) { const s = DEMO.shifts.find(x => x.id === b.dataset.claim); if (s) s.profile_id = ME.id; toast('Shift claimed.'); render(); return; }
         const { error } = await sb.from('shifts').update({ profile_id: ME.id }).eq('id', b.dataset.claim);
@@ -289,7 +289,7 @@ VIEWS.schedule = {
     const anchor = startOfWeek(route()[1] || todayISO(), BIZ.week_start);
     const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(anchor, i));
     (async () => {
-      let all = DEMO ? DEMO.shifts.filter(s => s.date >= days[0] && s.date <= days[6]) : ((await sb.from('shifts').select('*').gte('date', days[0]).lte('date', days[6])).data || []);
+      let all = DEMO ? DEMO.shifts.filter(s => s.date >= days[0] && s.date <= days[6]) : ((await sb.from('shifts').select('*').gte('date', days[0]).lte('date', days[6])).data || new Array());
       const drafts = all.filter(s => s.status === 'draft').length;
       const chip = (s, empId) => {
         const clash = empId && all.some(o => o.id !== s.id && o.profile_id === empId && o.date === s.date && toMin(o.start_time) < toMin(s.end_time) && toMin(s.start_time) < toMin(o.end_time));
@@ -370,15 +370,15 @@ VIEWS.employees = {
       const team = DEMO ? TEAM : (await sb.from('profiles').select('*').order('first_name')).data;
       const limit = planOk() ? (BIZ.employee_limit || 999) : 3;
       el.innerHTML = '<div class="spread"><h2>Employees</h2><button class="btn btn-primary" id="add">Add employee</button></div><div class="tablewrap"><table><thead><tr><th>Name</th><th>Role</th><th>Rate</th><th>Email</th><th>Active</th><th></th></tr></thead><tbody>' +
-        ((team || []).map(x => '<tr><td>' + avatar(x) + ' ' + esc(fullName(x)) + '</td><td><span class="pill open">' + esc(x.role) + '</span></td><td>' + (can('payrates') ? esc(money(x.rate)) : '—') + '</td><td>' + esc(x.email) + '</td><td>' + (x.active ? 'Yes' : 'No') + '</td><td><button class="btn btn-sm" data-edit="' + x.id + '">Edit</button></td></tr>').join('') || '<tr><td colspan="6" class="empty">No employees yet.</td></tr>') +
-        '</tbody></table></div><p class="muted" style="margin-top:.75rem">Plan allows ' + (planOk() ? 'unlimited' : limit) + ' team members. Currently ' + ((team || []).length) + '.</p>';
+        ((team || new Array()).map(x => '<tr><td>' + avatar(x) + ' ' + esc(fullName(x)) + '</td><td><span class="pill open">' + esc(x.role) + '</span></td><td>' + (can('payrates') ? esc(money(x.rate)) : '—') + '</td><td>' + esc(x.email) + '</td><td>' + (x.active ? 'Yes' : 'No') + '</td><td><button class="btn btn-sm" data-edit="' + x.id + '">Edit</button></td></tr>').join('') || '<tr><td colspan="6" class="empty">No employees yet.</td></tr>') +
+        '</tbody></table></div><p class="muted" style="margin-top:.75rem">Plan allows ' + (planOk() ? 'unlimited' : limit) + ' team members. Currently ' + ((team || new Array()).length) + '.</p>';
       qs('#add').onclick = () => {
-        if (!DEMO && !planOk() && (team || []).length >= limit) { toast('Free plan allows up to 3 team members. Upgrade to Pro for unlimited staff.', 'warn'); history.replaceState(null, '', '#/billing'); render(); return; }
+        if (!DEMO && !planOk() && (team || new Array()).length >= limit) { toast('Free plan allows up to 3 team members. Upgrade to Pro for unlimited staff.', 'warn'); history.replaceState(null, '', '#/billing'); render(); return; }
         edit(null);
       };
       qsa('[data-edit]', el).forEach(b => b.onclick = () => edit(b.dataset.edit));
       function edit(id) {
-        const x = id ? (team || []).find(v => v.id === id) : null;
+        const x = id ? (team || new Array()).find(v => v.id === id) : null;
         modal(x ? 'Edit employee' : 'Add employee',
           '<div class="row"><div class="field" style="flex:1"><label>First name</label><input id="f1" value="' + esc(x ? x.first_name : '') + '"></div><div class="field" style="flex:1"><label>Last name</label><input id="f2" value="' + esc(x ? x.last_name : '') + '"></div></div>' +
           (x ? '' : '<div class="field"><label>Email (their login)</label><input id="f3" type="email"></div>') +
@@ -433,10 +433,10 @@ VIEWS.timeclock = {
       let done = DEMO ? DEMO.punches.filter(x => x.profile_id === ME.id && x.date === t && x.clock_out) : (await sb.from('punches').select('*').eq('profile_id', ME.id).eq('date', t).not('clock_out', 'is', null)).data;
       el.innerHTML = '<h2>Time clock</h2><p class="muted">' + esc(fmtLong(t)) + '</p><div class="card"><div class="bigclock" id="clk">' + esc(fmtLiveClock()) + '</div>' +
         (p ? '<p class="muted">Clocked in since <strong>' + esc(fmtTime(p.clock_in)) + '</strong></p><div class="row"><button class="btn btn-primary" id="out">Clock out</button><button class="btn" id="brk">' + (p.breaks && p.breaks.length && !p.breaks[p.breaks.length - 1].out ? 'End break' : 'Start break') + '</button></div>' : '<p class="muted">Currently clocked out</p><button class="btn btn-primary" id="in">Clock in</button>') +
-        '</div>' + ((done || []).length ? '<div class="card" style="margin-top:1rem"><h3>Finished today</h3><ul class="list">' + done.map(x => '<li>' + esc(fmtTime(x.clock_in)) + ' – ' + esc(fmtTime(x.clock_out)) + ' · ' + num(hrsOf(x.clock_in, x.clock_out, x.breaks)) + ' h</li>').join('') + '</ul></div>' : '');
+        '</div>' + ((done || new Array()).length ? '<div class="card" style="margin-top:1rem"><h3>Finished today</h3><ul class="list">' + done.map(x => '<li>' + esc(fmtTime(x.clock_in)) + ' – ' + esc(fmtTime(x.clock_out)) + ' · ' + num(hrsOf(x.clock_in, x.clock_out, x.breaks)) + ' h</li>').join('') + '</ul></div>' : '');
       clockTimer = setInterval(() => { const c = document.getElementById('clk'); if (c) c.textContent = fmtLiveClock(); else { clearInterval(clockTimer); clockTimer = null; } }, 1000);
       if (qs('#in')) qs('#in').onclick = async () => {
-        if (DEMO) { DEMO.punches.push({ id: 'p' + Date.now(), profile_id: ME.id, profiles: ME, date: t, clock_in: nowHHMM(), clock_out: null, breaks: [], status: 'pending' }); toast('Clocked in.'); render(); return; }
+        if (DEMO) { DEMO.punches.push({ id: 'p' + Date.now(), profile_id: ME.id, profiles: ME, date: t, clock_in: nowHHMM(), clock_out: null, breaks: new Array(), status: 'pending' }); toast('Clocked in.'); render(); return; }
         const { error } = await sb.from('punches').insert({ profile_id: ME.id, date: t, clock_in: nowHHMM(), status: 'pending' });
         if (error) return toast(error.message, 'bad');
         toast('Clocked in.'); render();
@@ -448,7 +448,7 @@ VIEWS.timeclock = {
         toast('Clocked out.'); render();
       };
       if (qs('#brk')) qs('#brk').onclick = async () => {
-        const breaks = p.breaks || [], last = breaks[breaks.length - 1];
+        const breaks = p.breaks || new Array(), last = breaks[breaks.length - 1];
         if (last && !last.out) last.out = nowHHMM(); else breaks.push({ in: nowHHMM(), out: null });
         if (DEMO) { p.breaks = breaks; render(); return; }
         const { error } = await sb.from('punches').update({ breaks }).eq('id', p.id);
@@ -465,7 +465,7 @@ VIEWS.timesheets = {
     const anchor = startOfWeek(route()[1] || todayISO(), BIZ.week_start);
     const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(anchor, i));
     (async () => {
-      const list = DEMO ? DEMO.punches.filter(p => p.date >= days[0] && p.date <= days[6]) : ((await sb.from('punches').select('*, profiles(first_name,last_name)').gte('date', days[0]).lte('date', days[6]).order('date')).data || []);
+      const list = DEMO ? DEMO.punches.filter(p => p.date >= days[0] && p.date <= days[6]) : ((await sb.from('punches').select('*, profiles(first_name,last_name)').gte('date', days[0]).lte('date', days[6]).order('date')).data || new Array());
       const total = list.reduce((n, p) => n + (p.clock_out ? hrsOf(p.clock_in, p.clock_out, p.breaks) : 0), 0);
       el.innerHTML = '<div class="spread"><h2>Timesheets</h2><div class="row"><button class="btn btn-sm" id="prev">←</button><strong>' + esc(fmtDate(days[0])) + ' – ' + esc(fmtDate(days[6])) + '</strong><button class="btn btn-sm" id="next">→</button><button class="btn btn-sm btn-primary" id="all">Approve all</button></div></div><div class="tablewrap"><table><thead><tr><th>Employee</th><th>Date</th><th>In</th><th>Out</th><th>Hours</th><th>Status</th><th></th></tr></thead><tbody>' +
         (list.map(p => '<tr><td>' + esc(fullName(p.profiles)) + '</td><td>' + esc(fmtDate(p.date)) + '</td><td>' + esc(fmtTime(p.clock_in)) + '</td><td>' + (p.clock_out ? esc(fmtTime(p.clock_out)) : '—') + '</td><td>' + (p.clock_out ? num(hrsOf(p.clock_in, p.clock_out, p.breaks)) : '—') + '</td><td><span class="pill ' + p.status + '">' + esc(p.status) + '</span></td><td><button class="btn btn-sm" data-ap="' + p.id + '">' + (p.status === 'approved' ? 'Undo' : 'Approve') + '</button></td></tr>').join('') || '<tr><td colspan="7" class="empty">Nothing this week.</td></tr>') +
@@ -495,10 +495,10 @@ VIEWS.timeoff = {
   render(el) {
     (async () => {
       const mine = DEMO ? DEMO.time_off.filter(r => r.profile_id === ME.id) : (await sb.from('time_off').select('*').eq('profile_id', ME.id).order('from_date', { ascending: false })).data;
-      const waiting = can('timeoff') ? (DEMO ? DEMO.time_off.filter(r => r.status === 'pending') : (await sb.from('time_off').select('*, profiles(first_name,last_name)').eq('status', 'pending')).data) : [];
+      const waiting = can('timeoff') ? (DEMO ? DEMO.time_off.filter(r => r.status === 'pending') : (await sb.from('time_off').select('*, profiles(first_name,last_name)').eq('status', 'pending')).data) : new Array();
       el.innerHTML = '<div class="spread"><h2>Time off</h2><button class="btn btn-primary" id="req">Request time off</button></div><h3>My requests</h3>' +
-        (((mine || []).length) ? '<ul class="list">' + mine.map(r => '<li>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + ' <span class="pill ' + r.status + '">' + esc(r.status) + '</span></li>').join('') + '</ul>' : '<p class="muted">Nothing requested.</p>') +
-        (can('timeoff') ? '<h3 style="margin-top:1.2rem">Waiting</h3>' + (((waiting || []).length) ? '<ul class="list">' + waiting.map(r => '<li><div><strong>' + esc(fullName(r.profiles)) + '</strong><br>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + '</div><div class="row"><button class="btn btn-sm" data-yes="' + r.id + '">Approve</button><button class="btn btn-sm" data-no="' + r.id + '">Deny</button></div></li>').join('') + '</ul>' : '<p class="muted">None.</p>') : '');
+        (((mine || new Array()).length) ? '<ul class="list">' + mine.map(r => '<li>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + ' <span class="pill ' + r.status + '">' + esc(r.status) + '</span></li>').join('') + '</ul>' : '<p class="muted">Nothing requested.</p>') +
+        (can('timeoff') ? '<h3 style="margin-top:1.2rem">Waiting</h3>' + (((waiting || new Array()).length) ? '<ul class="list">' + waiting.map(r => '<li><div><strong>' + esc(fullName(r.profiles)) + '</strong><br>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + '</div><div class="row"><button class="btn btn-sm" data-yes="' + r.id + '">Approve</button><button class="btn btn-sm" data-no="' + r.id + '">Deny</button></div></li>').join('') + '</ul>' : '<p class="muted">None.</p>') : '');
       qs('#req').onclick = () => modal('Request time off',
         '<div class="row"><div class="field" style="flex:1"><label>From</label><input id="r1" type="date"></div><div class="field" style="flex:1"><label>To</label><input id="r2" type="date"></div></div>' +
         '<div class="field"><label>Type</label><select id="r3"><option>Vacation</option><option>Personal</option><option>Sick</option><option>Unpaid</option></select></div>' +
@@ -529,7 +529,7 @@ VIEWS.announce = {
     (async () => {
       const data = DEMO ? DEMO.announcements : (await sb.from('announcements').select('*').order('created_at', { ascending: false })).data;
       el.innerHTML = '<h2>Announcements</h2>' + (can('announce') ? '<div class="card"><textarea id="txt" placeholder="Message the whole team"></textarea><button class="btn btn-primary" id="post" style="margin-top:.5rem">Post to everyone</button></div>' : '') +
-        (((data || []).length) ? '<ul class="list" style="margin-top:1rem">' + data.map(a => '<li><div>' + esc(a.body) + '<br><small class="muted">' + esc(a.by_name || '') + '</small></div></li>').join('') + '</ul>' : '<p class="muted">Nothing posted.</p>');
+        (((data || new Array()).length) ? '<ul class="list" style="margin-top:1rem">' + data.map(a => '<li><div>' + esc(a.body) + '<br><small class="muted">' + esc(a.by_name || '') + '</small></div></li>').join('') + '</ul>' : '<p class="muted">Nothing posted.</p>');
       if (qs('#post')) qs('#post').onclick = async () => {
         const v = qs('#txt').value.trim(); if (!v) return;
         if (DEMO) { DEMO.announcements.unshift({ id: 'a' + Date.now(), body: v, by_name: fullName(ME), created_at: new Date().toISOString() }); render(); return; }
@@ -572,7 +572,7 @@ VIEWS.settings = {
     qs('#dl').onclick = async () => {
       const out = { business: BIZ, profiles: TEAM };
       if (DEMO) Object.assign(out, DEMO);
-      else for (const t of ['shifts', 'punches', 'time_off', 'announcements', 'applicants']) { const { data } = await sb.from(t).select('*'); out[t] = data || []; }
+      else for (const t of ['shifts', 'punches', 'time_off', 'announcements', 'applicants']) { const { data } = await sb.from(t).select('*'); out[t] = data || new Array(); }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }));
       a.download = 'staff-u-lator-backup-' + todayISO() + '.json';
@@ -580,7 +580,7 @@ VIEWS.settings = {
     };
     qs('#erase').onclick = async () => {
       if (!confirm('Delete all shifts, hours, requests and staff? Your login stays.')) return;
-      if (DEMO) { DEMO.shifts = []; DEMO.punches = []; DEMO.time_off = []; DEMO.announcements = []; DEMO.applicants = []; TEAM = [ME]; toast('Demo data erased.'); render(); return; }
+      if (DEMO) { DEMO.shifts = new Array(); DEMO.punches = new Array(); DEMO.time_off = new Array(); DEMO.announcements = new Array(); DEMO.applicants = new Array(); TEAM = [ME]; toast('Demo data erased.'); render(); return; }
       await sb.from('punches').delete().eq('business_id', BIZ.id);
       await sb.from('shifts').delete().eq('business_id', BIZ.id);
       await sb.from('time_off').delete().eq('business_id', BIZ.id);
@@ -621,4 +621,4 @@ function render() {
   if (!ME) { if (!BIZ) renderAuth('login'); return; }
   if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
   const r = route()[0] || 'dashboard';
-  const links = NAV.map(([id, label, ic]) => '<a class="navlink' + (
+  const links = NAV.map(([id, label, ic]) => '<a class="navlink' + (r === id ? ' active' : '') + '" href="#/' + id +
