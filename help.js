@@ -83,10 +83,10 @@
     A('theme', 'Light & dark mode', 'dark light theme night appearance contrast',
       '<p>Go to <strong>My account → Toggle dark mode</strong> to switch between light and dark themes. Your preference is saved automatically on your device.</p>'),
 
-    A('pricing', 'Compare Free vs. Pro plans ($19.99/mo)', 'price cost plan free pro upgrade pay subscription billing stripe refund',
-      '<p><strong>Free Forever ($0):</strong> Up to 3 team members, 1 week of scheduling, time clock, timesheets, and backups.</p>' +
-      '<p><strong>Pro Monthly ($19.99/mo) or Pro Yearly ($199.99/yr — 2 months free):</strong> Unlimited team members, unlimited multi-week scheduling, open shifts, time off, and full reporting.</p>' +
-      '<p>Manage cards, receipts, or cancellations anytime in <strong>Billing</strong> via Stripe. Includes a 14-day no-questions-asked refund.</p>')
+    A('pricing', 'Compare Free vs. Pro plans ($19.99 USD/mo)', 'price cost plan free pro upgrade pay subscription billing stripe refund cancel',
+      '<p><strong>Free Forever ($0):</strong> Up to 3 team members, 1 week of scheduling, time clock, timesheets, and backups (plus the full Live Demo).</p>' +
+      '<p><strong>Pro Monthly ($19.99 USD/mo) or Pro Yearly ($199.99 USD/yr — 2 months free):</strong> Unlimited team members, unlimited multi-week scheduling, open shifts, time off, and full reporting.</p>' +
+      '<p>Manage cards, receipts, or cancellations anytime in <strong>Billing</strong> via Stripe. Because you can try the Live Demo and Free plan before subscribing, all subscription payments are final and non-refundable—cancel anytime and your access continues until the end of your paid period.</p>')
   ];
 
   const SUGGEST = [
@@ -97,7 +97,7 @@
     'How do time clock, breaks & overtime work?',
     'How do I approve timesheets & time off?',
     'How do I back up data or install on my phone?',
-    'Compare Free vs. Pro plans ($19.99/mo)'
+    'Compare Free vs. Pro plans ($19.99 USD/mo)'
   ];
 
   let panel, msgs, input, fab, opened = false;
