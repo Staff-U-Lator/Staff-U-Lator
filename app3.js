@@ -59,7 +59,9 @@ function toast(msg, kind) {
 
 function modal(title, body, mount, wide) {
   const root = qs('#modal-root');
-  root.innerHTML = '<div class="modal-backdrop"><div class="modal' + (wide ? ' wide' : '') + '"><div class="modal-head"><h2>' + esc(title) + '</h2><button class="icon-btn" id="mx">✕</button></div><div class="modal-body">' + body + '</div></div></div>';
+  root.innerHTML = '<div class="modal-backdrop"><div class="modal' + (wide ? ' wide' : '') + '">' +
+    '<div class="modal-head"><h2>' + esc(title) + '</h2><button class="icon-btn" id="mx">✕</button></div>' +
+    '<div class="modal-body">' + body + '</div></div></div>';
   const close = () => { root.innerHTML = ''; };
   qs('#mx').onclick = close;
   qs('.modal-backdrop').addEventListener('click', e => { if (e.target.classList.contains('modal-backdrop')) close(); });
@@ -94,8 +96,8 @@ function startDemo() {
     ],
     time_off: [{ id: 'to1', profile_id: 'demo-4', profiles: { first_name: 'Alex', last_name: 'Brooks' }, from_date: addDays(t, 10), to_date: addDays(t, 12), kind: 'Vacation', status: 'pending' }],
     announcements: [
-      { id: 'a1', body: 'Welcome to the Bluebird Cafe interactive demo! Try claiming an open shift, dragging shifts on the schedule, or clocking in.', by_name: 'Sam Rivera', created_at: new Date().toISOString() },
-      { id: 'a2', body: 'New espresso roast arrives Friday morning — quick 10-minute tasting at 8:30 AM.', by_name: 'Maya Chen', created_at: new Date().toISOString() }
+      { id: 'a1', body: 'Welcome to the Bluebird Cafe interactive demo!', by_name: 'Sam Rivera', created_at: new Date().toISOString() },
+      { id: 'a2', body: 'New espresso roast arrives Friday morning at 8:30 AM.', by_name: 'Maya Chen', created_at: new Date().toISOString() }
     ],
     applicants: [
       { id: 'ap1', full_name: 'Taylor Kim', email: 'taylor.kim@example.com', phone: '(555) 234-8891', role_applied: 'Barista', interview_at: addDays(t, 1) + ' 10:30 AM', status: 'Interview Scheduled', notes: '2 years specialty coffee experience.' }
@@ -104,7 +106,7 @@ function startDemo() {
   if (window.SL && window.SL.set) window.SL.set(BIZ, ME);
   history.replaceState(null, '', '#/dashboard');
   render();
-  toast('Interactive demo loaded! Explore freely.');
+  toast('Interactive demo loaded!');
 }
 
 function exitDemo() {
@@ -145,14 +147,27 @@ async function loadContext() {
 
 function renderAuth(mode) {
   const m = mode || 'login';
-  const demoBlock = '<div style="margin-top:1rem;padding-top:1rem;border-top:1px solid rgba(128,128,128,.2)"><button class="btn" id="demo" style="width:100%">Try live demo (no login required)</button><p class="muted" style="margin-top:.45rem;font-size:.8rem">Explore a sample cafe with shifts, time clock & team data.</p></div>';
+  const demoBlock = '<div style="margin-top:1rem;padding-top:1rem;border-top:1px solid rgba(128,128,128,.2)">' +
+    '<button class="btn" id="demo" style="width:100%">Try live demo (no login required)</button>' +
+    '<p class="muted" style="margin-top:.45rem;font-size:.8rem">Explore a sample cafe with shifts &amp; time clock.</p></div>';
   qs('#app').innerHTML = '<div class="auth"><div class="card"><img class="bigmark" src="icon-1024.png" alt="Staff-U-Lator"><h1>STAFF-U-LATOR</h1><p class="muted">' +
-    (m === 'signup' ? 'Two minutes to set up. No card needed.' : m === 'login' ? 'Log in to continue.' : m === 'resend' ? 'Enter your email to get a new confirmation link.' : 'We will email you a reset link.') + '</p>' +
+    (m === 'signup' ? 'Two minutes to set up. No card needed.' : m === 'login' ? 'Log in to continue.' : m === 'resend' ? 'Enter your email for a new link.' : 'We will email you a reset link.') + '</p>' +
     (m === 'signup'
-      ? '<div class="field"><label>Business name</label><input id="w1" placeholder="Bluebird Cafe"></div><div class="field"><label>Your name</label><input id="w2" placeholder="Sam Rivera"></div><div class="field"><label>Email</label><input id="w3" type="email" placeholder="you@example.com"></div><div class="field"><label>Password (8+ characters)</label><input id="w4" type="password"></div><button class="btn btn-primary" id="go" style="width:100%">Create business</button><p class="muted" style="margin-top:.65rem;font-size:.85rem">Already have an account? <a href="#" id="toLogin">Log in</a></p>' + demoBlock
+      ? '<div class="field"><label>Business name</label><input id="w1" placeholder="Bluebird Cafe"></div>' +
+        '<div class="field"><label>Your name</label><input id="w2" placeholder="Sam Rivera"></div>' +
+        '<div class="field"><label>Email</label><input id="w3" type="email" placeholder="you@example.com"></div>' +
+        '<div class="field"><label>Password (8+ characters)</label><input id="w4" type="password"></div>' +
+        '<button class="btn btn-primary" id="go" style="width:100%">Create business</button>' +
+        '<p class="muted" style="margin-top:.65rem;font-size:.85rem">Already have an account? <a href="#" id="toLogin">Log in</a></p>' + demoBlock
       : m === 'login'
-      ? '<div class="field"><label>Email</label><input id="l1" type="email"></div><div class="field"><label>Password</label><input id="l2" type="password"></div><button class="btn btn-primary" id="go" style="width:100%">Log in</button><p class="muted" style="margin-top:.75rem;font-size:.85rem"><a href="#" id="toForgot">Forgot your password?</a> · <a href="#" id="toResend">Resend confirmation email</a></p><p class="muted" style="font-size:.85rem">New here? <a href="#" id="toSignup">Create a business</a></p>' + demoBlock
-      : '<div class="field"><label>Email</label><input id="l1" type="email"></div><button class="btn btn-primary" id="go" style="width:100%">' + (m === 'resend' ? 'Resend confirmation email' : 'Send reset link') + '</button><p class="muted" style="margin-top:.75rem;font-size:.85rem"><a href="#" id="toLogin">Back to log in</a></p>') +
+      ? '<div class="field"><label>Email</label><input id="l1" type="email"></div>' +
+        '<div class="field"><label>Password</label><input id="l2" type="password"></div>' +
+        '<button class="btn btn-primary" id="go" style="width:100%">Log in</button>' +
+        '<p class="muted" style="margin-top:.75rem;font-size:.85rem"><a href="#" id="toForgot">Forgot your password?</a> · <a href="#" id="toResend">Resend confirmation email</a></p>' +
+        '<p class="muted" style="font-size:.85rem">New here? <a href="#" id="toSignup">Create a business</a></p>' + demoBlock
+      : '<div class="field"><label>Email</label><input id="l1" type="email"></div>' +
+        '<button class="btn btn-primary" id="go" style="width:100%">' + (m === 'resend' ? 'Resend confirmation email' : 'Send reset link') + '</button>' +
+        '<p class="muted" style="margin-top:.75rem;font-size:.85rem"><a href="#" id="toLogin">Back to log in</a></p>') +
     '</div></div>';
 
   if (qs('#toLogin')) qs('#toLogin').onclick = e => { e.preventDefault(); renderAuth('login'); };
@@ -213,7 +228,11 @@ function renderAuth(mode) {
 }
 
 function renderOnboard() {
-  qs('#app').innerHTML = '<div class="auth"><div class="card"><img class="bigmark" src="icon-1024.png" alt=""><h1>Name your business</h1><p class="muted">One last step.</p><div class="field"><label>Business name</label><input id="b1" placeholder="Bluebird Cafe"></div><button class="btn btn-primary" id="go" style="width:100%">Create business</button><p class="muted" style="font-size:.85rem;margin-top:.75rem"><a href="#" id="out">Sign out</a></p></div></div>';
+  qs('#app').innerHTML = '<div class="auth"><div class="card"><img class="bigmark" src="icon-1024.png" alt="">' +
+    '<h1>Name your business</h1><p class="muted">One last step.</p>' +
+    '<div class="field"><label>Business name</label><input id="b1" placeholder="Bluebird Cafe"></div>' +
+    '<button class="btn btn-primary" id="go" style="width:100%">Create business</button>' +
+    '<p class="muted" style="font-size:.85rem;margin-top:.75rem"><a href="#" id="out">Sign out</a></p></div></div>';
   qs('#out').onclick = async e => { e.preventDefault(); await sb.auth.signOut(); render(); };
   qs('#go').onclick = async () => {
     const n = qs('#b1').value.trim();
@@ -226,7 +245,9 @@ function renderOnboard() {
 }
 
 function renderReset() {
-  qs('#app').innerHTML = '<div class="auth"><div class="card"><h1>New password</h1><div class="field"><label>Password (8+)</label><input id="p1" type="password"></div><button class="btn btn-primary" id="go" style="width:100%">Save password</button></div></div>';
+  qs('#app').innerHTML = '<div class="auth"><div class="card"><h1>New password</h1>' +
+    '<div class="field"><label>Password (8+)</label><input id="p1" type="password"></div>' +
+    '<button class="btn btn-primary" id="go" style="width:100%">Save password</button></div></div>';
   qs('#go').onclick = async () => {
     const pw = qs('#p1').value;
     if (pw.length < 8) return toast('At least 8 characters.', 'warn');
@@ -363,7 +384,7 @@ VIEWS.employees = {
           (x ? '' : '<div class="field"><label>Email (their login)</label><input id="f3" type="email"></div>') +
           '<div class="row"><div class="field" style="flex:1"><label>Pay rate</label><input id="f4" type="number" step="0.01" value="' + (x ? x.rate : '') + '"></div><div class="field" style="flex:1"><label>Role</label><select id="f5"><option value="employee"' + (x && x.role === 'employee' ? ' selected' : '') + '>Employee</option><option value="manager"' + (x && x.role === 'manager' ? ' selected' : '') + '>Manager</option></select></div></div>' +
           '<fieldset><legend>Manager permissions</legend>' + PERMS.map(p => '<label class="check"><input type="checkbox" data-perm="' + p + '"' + (x && x.perms && x.perms[p] ? ' checked' : '') + '> ' + p + '</label>').join('') + '</fieldset>' +
-          (x ? '<div class="field"><label>Status (Deactivate keeps records; Delete removes completely)</label><select id="f7"><option value="true"' + (x.active ? ' selected' : '') + '>Active</option><option value="false"' + (!x.active ? ' selected' : '') + '>Deactivated</option></select></div>' : '') +
+          (x ? '<div class="field"><label>Status</label><select id="f7"><option value="true"' + (x.active ? ' selected' : '') + '>Active</option><option value="false"' + (!x.active ? ' selected' : '') + '>Deactivated</option></select></div>' : '') +
           '<div class="row"><button class="btn btn-primary" id="save">Save</button>' + (x && x.role !== 'owner' ? '<button class="btn btn-danger" id="delEmp" style="margin-left:auto">Delete employee</button>' : '') + '</div>',
           (root, close) => {
             if (x && qs('#delEmp')) {
@@ -393,7 +414,9 @@ VIEWS.employees = {
               const { data: tempPw, error } = await sb.rpc('add_team_member', { p_email: email, p_first_name: firstName, p_last_name: lastName, p_role: qs('#f5').value, p_rate: Number(qs('#f4').value) || 0, p_perms: perms });
               if (error) return toast(error.message, 'bad');
               await loadContext(); render();
-              modal('Employee added!', '<p><strong>' + esc(firstName + ' ' + lastName) + '</strong> can now log in using:</p><div class="card" style="margin:.75rem 0"><p style="margin:0"><strong>Email:</strong> ' + esc(email) + '<br><strong>Temporary Password:</strong> <code>' + esc(tempPw) + '</code></p></div><p class="muted" style="font-size:.85rem">Copy and share this temporary password privately with your employee.</p><button class="btn btn-primary" id="doneAdd">Done</button>', (r, c) => { qs('#doneAdd').onclick = c; });
+              modal('Employee added!', '<p><strong>' + esc(firstName + ' ' + lastName) + '</strong> can now log in using:</p>' +
+                '<div class="card" style="margin:.75rem 0"><p style="margin:0"><strong>Email:</strong> ' + esc(email) + '<br><strong>Temporary Password:</strong> <code>' + esc(tempPw) + '</code></p></div>' +
+                '<button class="btn btn-primary" id="doneAdd">Done</button>', (r, c) => { qs('#doneAdd').onclick = c; });
             };
           });
       }
@@ -478,7 +501,8 @@ VIEWS.timeoff = {
         (can('timeoff') ? '<h3 style="margin-top:1.2rem">Waiting</h3>' + (((waiting || []).length) ? '<ul class="list">' + waiting.map(r => '<li><div><strong>' + esc(fullName(r.profiles)) + '</strong><br>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + '</div><div class="row"><button class="btn btn-sm" data-yes="' + r.id + '">Approve</button><button class="btn btn-sm" data-no="' + r.id + '">Deny</button></div></li>').join('') + '</ul>' : '<p class="muted">None.</p>') : '');
       qs('#req').onclick = () => modal('Request time off',
         '<div class="row"><div class="field" style="flex:1"><label>From</label><input id="r1" type="date"></div><div class="field" style="flex:1"><label>To</label><input id="r2" type="date"></div></div>' +
-        '<div class="field"><label>Type</label><select id="r3"><option>Vacation</option><option>Personal</option><option>Sick</option><option>Unpaid</option></select></div><button class="btn btn-primary" id="r4">Send request</button>',
+        '<div class="field"><label>Type</label><select id="r3"><option>Vacation</option><option>Personal</option><option>Sick</option><option>Unpaid</option></select></div>' +
+        '<button class="btn btn-primary" id="r4">Send request</button>',
         (root, close) => {
           qs('#r4').onclick = async () => {
             if (!qs('#r1').value || !qs('#r2').value) return toast('Pick both dates.', 'warn');
@@ -570,7 +594,9 @@ VIEWS.settings = {
 
 VIEWS.me = {
   render(el) {
-    el.innerHTML = '<h2>My account</h2><div class="card">' + avatar(ME) + '<p style="margin-top:.6rem"><strong>' + esc(fullName(ME)) + '</strong><br><span class="muted">' + esc(ME.email) + ' · ' + esc(ME.role) + '</span></p><div class="row"><button class="btn" id="theme">Toggle dark mode</button><button class="btn" id="out">' + (DEMO ? 'Exit demo' : 'Sign out') + '</button></div></div>';
+    el.innerHTML = '<h2>My account</h2><div class="card">' + avatar(ME) +
+      '<p style="margin-top:.6rem"><strong>' + esc(fullName(ME)) + '</strong><br><span class="muted">' + esc(ME.email) + ' · ' + esc(ME.role) + '</span></p>' +
+      '<div class="row"><button class="btn" id="theme">Toggle dark mode</button><button class="btn" id="out">' + (DEMO ? 'Exit demo' : 'Sign out') + '</button></div></div>';
     qs('#theme').onclick = () => {
       const dark = document.documentElement.getAttribute('data-theme') === 'dark';
       document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
@@ -595,7 +621,4 @@ function render() {
   if (!ME) { if (!BIZ) renderAuth('login'); return; }
   if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
   const r = route()[0] || 'dashboard';
-  const links = NAV.map(([id, label, ic]) => '<a class="navlink' + (r === id ? ' active' : '') + '" href="#/' + id + '"><span class="ic">' + ic + '</span>' + esc(label) + '</a>').join('');
-  qs('#app').innerHTML = '<div class="shell"><aside class="sidebar" id="sb"><div class="brand"><img class="mark" src="' + esc(logo()) + '" alt="">Staff-U-Lator</div>' + links + '</aside>' +
-    '<div class="main"><div class="topbar"><button class="icon-btn hamburger" id="hbg">☰</button><div class="bizname">' + esc(BIZ ? BIZ.name : '') + '</div><div class="row" style="margin-left:auto"><button class="btn btn-sm" id="topSignOut">' + (DEMO ? 'Exit Demo' : 'Sign out') + '</button>' + avatar(ME) + '</div></div>' +
-    '<div class
+  const links = NAV.map(([id, label, ic]) => '<a class="navlink' + (
