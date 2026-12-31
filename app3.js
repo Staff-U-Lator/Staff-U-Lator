@@ -376,13 +376,27 @@ VIEWS.employees = {
                 close(); toast('Saved.'); await loadContext(); render(); return;
               }
               const email = $('#f3').value.trim().toLowerCase();
-              if (!email) return toast('Email required.', 'warn');
-              const { data: { session } } = await sb.auth.getSession();
-              const inviteUrl = 'https://' + 'staff-u-lator.netlify.app/.netlify/functions/invite';
-              const res = await fetch(inviteUrl, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ email, first_name: $('#f1').value.trim(), last_name: $('#f2').value.trim(), role: $('#f5').value, rate: Number($('#f4').value) || 0, perms }) });
-              const out = await res.json();
-              if (!res.ok) return toast(out.error || 'Could not add.', 'bad');
-              close(); toast('Added. Temp password: ' + out.password, ''); await loadContext(); render();
+              const firstName = $('#f1').value.trim();
+              const lastName = $('#f2').value.trim();
+              if (!email || !firstName) return toast('First name and email are required.', 'warn');
+              const { data: tempPw, error } = await sb.rpc('add_team_member', {
+                p_email: email,
+                p_first_name: firstName,
+                p_last_name: lastName,
+                p_role: $('#f5').value,
+                p_rate: Number($('#f4').value) || 0,
+                p_perms: perms
+              });
+              if (error) return toast(error.message, 'bad');
+              await loadContext();
+              render();
+              modal('Employee added!',
+                '<p><strong>' + esc(firstName + ' ' + lastName) + '</strong> can now log in using:</p>' +
+                '<div class="card" style="margin:.75rem 0"><p style="margin:0"><strong>Email:</strong> ' + esc(email) + '<br><strong>Temporary Password:</strong> <code>' + esc(tempPw) + '</code></p></div>' +
+                '<p class="muted" style="font-size:.85rem">Copy and share this temporary password privately with your employee.</p>' +
+                '<button class="btn btn-primary" id="doneAdd">Done</button>',
+                (r, c) => { $('#doneAdd').onclick = c; }
+              );
             };
           });
       }
@@ -552,57 +566,3 @@ VIEWS.settings = {
       await sb.from('announcements').delete().eq('business_id', BIZ.id);
       await sb.from('availability').delete().eq('business_id', BIZ.id);
       await sb.from('profiles').delete().eq('business_id', BIZ.id).neq('role', 'owner');
-      toast('Erased.'); await loadContext(); render();
-    };
-  }
-};
-
-VIEWS.me = {
-  render(el) {
-    el.innerHTML = '<h2>My account</h2><div class="card">' + avatar(ME) + '<p style="margin-top:.6rem"><strong>' + esc(fullName(ME)) + '</strong><br><span class="muted">' + esc(ME.email) + ' · ' + esc(ME.role) + '</span></p><div class="row"><button class="btn" id="theme">Toggle dark mode</button><button class="btn" id="out">' + (DEMO ? 'Exit demo' : 'Sign out') + '</button></div></div>';
-    $('#theme').onclick = () => {
-      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-      document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
-      localStorage.setItem('staffulator_theme', dark ? 'light' : 'dark');
-    };
-    $('#out').onclick = async () => { if (DEMO) return exitDemo(); await sb.auth.signOut(); ME = BIZ = null; render(); };
-  }
-};
-
-const NAV = [
-  ['dashboard', 'Dashboard', '▦'], ['schedule', 'Schedule', '▤'], ['employees', 'Employees', '☰'],
-  ['timeclock', 'Time clock', '◷'], ['timesheets', 'Timesheets', '▥'], ['timeoff', 'Time off', '✈'],
-  ['announce', 'Announcements', '✉'], ['settings', 'Settings', '⚙'], ['me', 'My account', '☺']
-];
-
-function render() {
-  if (!ME) { if (!BIZ) renderAuth('login'); return; }
-  if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
-  const r = route()[0] || 'dashboard';
-  const links = NAV.map(([id, label, ic]) => '<a class="navlink' + (r === id ? ' active' : '') + '" href="#/' + id + '"><span class="ic">' + ic + '</span>' + esc(label) + '</a>').join('');
-  $('#app').innerHTML = '<div class="shell"><aside class="sidebar" id="sb"><div class="brand"><img class="mark" src="' + esc(logo()) + '" alt="">Staff-U-Lator</div>' + links + '</aside>' +
-    '<div class="main"><div class="topbar"><button class="icon-btn hamburger" id="hbg">☰</button><div class="bizname">' + esc(BIZ ? BIZ.name : '') + '</div><div style="margin-left:auto">' + avatar(ME) + '</div></div>' +
-    '<div class="content" id="content"></div></div></div>';
-  $('#hbg').onclick = () => $('#sb').classList.toggle('open');
-  $$('.navlink', $('#sb')).forEach(a => a.onclick = e => { e.preventDefault(); $('#sb').classList.remove('open'); history.replaceState(null, '', a.getAttribute('href')); render(); });
-  const el = $('#content');
-  if (DEMO) {
-    el.innerHTML = '<div class="banner warn" style="display:flex;justify-content:space-between;align-items:center;gap:1rem"><span><strong>Demo Mode:</strong> You are viewing a sample business (Bluebird Cafe).</span><button class="btn btn-sm" id="exitDemoBtn">Exit Demo</button></div>';
-    $('#exitDemoBtn').onclick = () => exitDemo();
-  } else if (!planOk() && ME.role === 'owner') {
-    el.innerHTML = '<div class="banner warn">You are on the free plan — three team members and one week of schedule. <a href="#/billing">Upgrade for unlimited</a>.</div>';
-  }
-  const view = VIEWS[r] || VIEWS.dashboard;
-  if (view.guard && !view.guard()) { el.insertAdjacentHTML('beforeend', '<p>You do not have access to that page.</p>'); return; }
-  const holder = document.createElement('div');
-  el.append(holder);
-  view.render(holder);
-}
-
-sb.auth.onAuthStateChange(evt => {
-  if (DEMO) return;
-  if (evt === 'PASSWORD_RECOVERY') renderReset();
-  if (evt === 'SIGNED_OUT') { ME = BIZ = null; render(); }
-});
-window.addEventListener('hashchange', () => render());
-(async () => { const ok = await loadContext(); if (ok) render(); })();
