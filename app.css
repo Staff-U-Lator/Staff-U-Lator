@@ -148,8 +148,8 @@ table.sched td.today{background:color-mix(in srgb, var(--brand-soft) 45%, transp
 .auth .card{width:min(470px,100%);padding:1.9rem 1.6rem;border-radius:20px;box-shadow:var(--shadow-lg);text-align:center;color:var(--ink)}
 .auth .card .field{text-align:left}
 .auth .bigmark{width:168px;height:168px;border-radius:34px;display:block;margin:0 auto 1rem;box-shadow:0 18px 44px rgba(11,18,32,.24);object-fit:cover;background:#14181d}
-.auth h1{font-size:2rem;letter-spacing:-.045em;margin-bottom:.35rem;color:#fff}
-.auth .card h1{color:var(--ink)}
+.auth h1{font-size:2rem;letter-spacing:-.045em;margin-bottom:.35rem;color:var(--ink)}
+.auth .card h1{color:var(--brand-ink);font-weight:900;letter-spacing:.02em}
 .auth .card label{color:var(--ink)}
 .hero-sub{text-align:center;margin:0 0 1.15rem}
 .hero-sub .tagline{color:var(--muted);font-size:.92rem;margin:0 0 .85rem;line-height:1.5}
@@ -213,24 +213,13 @@ table.sched td.today{background:color-mix(in srgb, var(--brand-soft) 45%, transp
 .help-form input{flex:1}
 .help-foot{font-size:.7rem;color:var(--muted);padding:0 .75rem .55rem}
 
-#nl-badge-frame{display:none !important}
-body::after{
-  content:"Powered by STAFF-U-LATOR";
-  position:fixed;
-  right:.75rem;
-  bottom:.75rem;
-  z-index:2147483646;
-  padding:.52rem .82rem;
-  border-radius:999px;
-  font:700 11.5px/1 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  letter-spacing:.045em;
-  text-transform:uppercase;
-  color:#eafffb;
-  background:linear-gradient(180deg,#0d7d72,#0a5f57);
-  border:1px solid rgba(255,255,255,.18);
-  box-shadow:0 6px 18px rgba(11,18,32,.28);
-  pointer-events:none;
-  white-space:nowrap;
+#nl-badge-frame,iframe[id*="netlify"],a[href*="netlify.com"][style*="fixed"],div[id*="netlify-badge"]{
+  display:none !important;
+  visibility:hidden !important;
+  opacity:0 !important;
+  pointer-events:none !important;
+  width:0 !important;
+  height:0 !important;
 }
 
 @media (max-width:900px){
@@ -242,14 +231,12 @@ body::after{
   .help-panel{right:.5rem;left:.5rem;width:auto;bottom:4.6rem;height:min(78vh,640px)}
   .auth .bigmark{width:132px;height:132px;border-radius:28px}
   .auth h1{font-size:1.7rem}
-  body::after{right:.6rem;bottom:.6rem;font-size:10.5px;padding:.46rem .7rem}
 }
 @media (prefers-reduced-motion:reduce){
   *{transition:none !important;animation:none !important}
 }
 @media print{
   .sidebar,.topbar,.no-print,.toasts,.banner,.site-foot,.help-fab,.help-panel{display:none !important}
-  body::after{display:none !important}
   .shell{grid-template-columns:1fr}
   .content{padding:0;max-width:none}
   .card,.tablewrap{box-shadow:none;border-color:#999}
