@@ -3,8 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Staff-U-Lator — Team Scheduling &amp; Time Clock</title>
-<meta name="description" content="Schedule shifts, track employee hours, and manage time off from one screen.">
+<title>Staff-U-Lator — Employee Scheduling, Time Clock &amp; Payroll Software</title>
+<meta name="description" content="Build weekly employee schedules in minutes, publish shifts to staff phones, track clock-ins and breaks, manage hiring, and calculate payroll overtime automatically.">
+<meta name="keywords" content="employee scheduling software, staff rota app, time clock app, shift planner, small business payroll calculator, workforce management, Staff-U-Lator">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+<link rel="canonical" href="https://github.io">
+
+<!-- Security Headers (Meta-enforced) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+
+<!-- Open Graph / Social Sharing -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Staff-U-Lator">
+<meta property="og:title" content="Staff-U-Lator — Employee Scheduling, Time Clock &amp; Payroll">
+<meta property="og:description" content="The rota that stops eating your Sunday. Build weekly shifts, track clock-ins, and calculate overtime in one app.">
+<meta property="og:url" content="https://github.io">
+<meta property="og:image" content="https://github.io">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Staff-U-Lator — Employee Scheduling &amp; Time Clock">
+<meta name="twitter:description" content="Build weekly shifts in minutes, publish to staff phones, and track hours and payroll automatically.">
+<meta name="twitter:image" content="https://github.io">
+
 <meta name="theme-color" content="#04211f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,7 +32,27 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-1024.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-1024.png">
-<link rel="stylesheet" href="app.css?v=25">
+<link rel="stylesheet" href="app.css?v=26">
+
+<!-- Structured Data for Google Rich Results -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Staff-U-Lator",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Web, iOS, Android",
+  "url": "https://github.io",
+  "image": "https://github.io",
+  "description": "All-in-one employee scheduling, live time clock, timesheet approval, applicant tracking, and multi-currency payroll estimation web app for small businesses.",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
+
 <script>
 if(!location.hash)history.replaceState(null,'','#/');
 if('serviceWorker' in navigator){
@@ -23,38 +63,22 @@ if('serviceWorker' in navigator){
   });
 }
 </script>
-<script src="theme-init.js?v=25"></script>
-<script>
-window.addEventListener('error',e=>{
-  if(!document.body)return;
-  const b=document.createElement('div');
-  b.style.cssText='position:fixed;inset:0 0 auto;z-index:99999;background:#b91c1c;color:#fff;padding:8px 12px;font:13px sans-serif';
-  b.textContent='App error: '+e.message+' (line '+e.lineno+')';
-  document.body.append(b);
-});
-window.addEventListener('unhandledrejection',e=>{
-  if(!document.body)return;
-  const b=document.createElement('div');
-  b.style.cssText='position:fixed;inset:0 0 auto;z-index:99999;background:#b91c1c;color:#fff;padding:8px 12px;font:13px sans-serif';
-  b.textContent='Promise error: '+(e.reason&&e.reason.message?e.reason.message:e.reason);
-  document.body.append(b);
-});
-</script>
+<script src="theme-init.js?v=26"></script>
 </head>
 <body>
 <a class="sr" href="#app">Skip to app</a>
-<noscript><div class="noscript"><h1>Enable JavaScript</h1><p>Staff-U-Lator requires JavaScript to run.</p></div></noscript>
-<div id="app"><div class="auth"><div class="card"><div class="spinner" style="margin:2rem auto"></div></div></div></div>
+<noscript><div class="noscript"><h1>Staff-U-Lator — Employee Scheduling &amp; Time Clock</h1><p>Please enable JavaScript to run Staff-U-Lator.</p></div></noscript>
+<main id="app"><div class="auth"><div class="card"><div class="spinner" style="margin:2rem auto"></div></div></div></main>
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <div id="modal-root"></div>
 <footer class="site-foot"><div class="foot-inner">
   <h2>Run every shift from one screen</h2>
-  <p>Build weekly rotas in minutes, share them straight to staff phones, and track clock-ins, breaks, and overtime automatically.</p>
+  <p>Build weekly rotas in minutes, share them straight to staff phones, and track clock-ins, breaks, hiring, and overtime automatically.</p>
   <p class="foot-meta">Staff-U-Lator Workforce Management</p>
 </div></footer>
 <script>
 (function(){
-  const files = ['config.js?v=25', 'help.js?v=25', 'extra.js?v=25', 'app3.js?v=25', 'extras.js?v=25'];
+  const files = ['config.js?v=26', 'help.js?v=26', 'extra.js?v=26', 'app3.js?v=26', 'extras.js?v=26'];
   function loadNext(i) {
     if (i >= files.length) {
       setTimeout(() => {
@@ -73,8 +97,8 @@ window.addEventListener('unhandledrejection',e=>{
     document.body.appendChild(s);
   }
   const cdns = [
-    'https://' + 'cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js',
-    'https://' + 'unpkg.com'
+    'https://jsdelivr.net',
+    'https://unpkg.com'
   ];
   function loadSb(idx) {
     if (idx >= cdns.length) {
