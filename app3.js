@@ -22,6 +22,7 @@ const num = n => (Number(n) || 0).toFixed(2);
 const initials = u => (((u && u.first_name) || '?')[0] + ((u && u.last_name) || '')[0]).toUpperCase();
 const fullName = u => u ? (((u.first_name || '') + ' ' + (u.last_name || '')).trim() || u.email) : 'Open shift';
 const route = () => location.hash.replace(/^#\/?/, '').split('/');
+const routeArg = () => route()[1];
 
 function fmtTime(t) {
   const p = String(t || '').split(':');
@@ -289,7 +290,7 @@ VIEWS.dashboard = {
 VIEWS.schedule = {
   guard: () => can('schedule'),
   render(el) {
-    const anchor = startOfWeek(route()[1] || todayISO(), BIZ.week_start);
+    const anchor = startOfWeek(routeArg() || todayISO(), BIZ.week_start);
     const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(anchor, i));
     (async () => {
       let all = DEMO ? DEMO.shifts.filter(s => s.date >= days[0] && s.date <= days[6]) : ((await sb.from('shifts').select('*').gte('date', days[0]).lte('date', days[6])).data || new Array());
@@ -465,4 +466,150 @@ VIEWS.timeclock = {
 VIEWS.timesheets = {
   guard: () => can('timesheets'),
   render(el) {
-    const anchor = startOfWeek(route
+    const anchor = startOfWeek(routeArg() || todayISO(), BIZ.week_start);
+    const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(anchor, i));
+    (async () => {
+      const list = DEMO ? DEMO.punches.filter(p => p.date >= days[0] && p.date <= days[6]) : ((await sb.from('punches').select('*, profiles(first_name,last_name)').gte('date', days[0]).lte('date', days[6]).order('date')).data || new Array());
+      const total = list.reduce((n, p) => n + (p.clock_out ? hrsOf(p.clock_in, p.clock_out, p.breaks) : 0), 0);
+      el.innerHTML = '<div class="spread"><h2>Timesheets</h2><div class="row"><button class="btn btn-sm" id="prev">←</button><strong>' + esc(fmtDate(days[0])) + ' – ' + esc(fmtDate(days[6])) + '</strong><button class="btn btn-sm" id="next">→</button><button class="btn btn-sm btn-primary" id="all">Approve all</button></div></div><div class="tablewrap"><table><thead><tr><th>Employee</th><th>Date</th><th>In</th><th>Out</th><th>Hours</th><th>Status</th><th></th></tr></thead><tbody>' +
+        (list.map(p => '<tr><td>' + esc(fullName(p.profiles)) + '</td><td>' + esc(fmtDate(p.date)) + '</td><td>' + esc(fmtTime(p.clock_in)) + '</td><td>' + (p.clock_out ? esc(fmtTime(p.clock_out)) : '—') + '</td><td>' + (p.clock_out ? num(hrsOf(p.clock_in, p.clock_out, p.breaks)) : '—') + '</td><td><span class="pill ' + p.status + '">' + esc(p.status) + '</span></td><td><button class="btn btn-sm" data-ap="' + p.id + '">' + (p.status === 'approved' ? 'Undo' : 'Approve') + '</button></td></tr>').join('') || '<tr><td colspan="7" class="empty">Nothing this week.</td></tr>') +
+        '</tbody></table></div><p class="muted" style="margin-top:.5rem">Total ' + num(total) + ' hours.</p>';
+      qs('#prev').onclick = () => { history.replaceState(null, '', '#/timesheets/' + addDays(anchor, -7)); window.render(); };
+      qs('#next').onclick = () => { history.replaceState(null, '', '#/timesheets/' + addDays(anchor, 7)); window.render(); };
+      qs('#all').onclick = async () => {
+        const ids = list.filter(p => p.clock_out).map(p => p.id);
+        if (!ids.length) return;
+        if (DEMO) { list.forEach(p => { if (ids.includes(p.id)) p.status = 'approved'; }); toast('Approved.'); window.render(); return; }
+        const { error } = await sb.from('punches').update({ status: 'approved' }).in('id', ids);
+        if (error) return toast(error.message, 'bad');
+        toast('Approved.'); window.render();
+      };
+      qsa('[data-ap]', el).forEach(b => b.onclick = async () => {
+        const p = list.find(x => x.id === b.dataset.ap);
+        if (DEMO) { p.status = p.status === 'approved' ? 'pending' : 'approved'; window.render(); return; }
+        const { error } = await sb.from('punches').update({ status: p.status === 'approved' ? 'pending' : 'approved' }).eq('id', p.id);
+        if (error) return toast(error.message, 'bad');
+        window.render();
+      });
+    })();
+  }
+};
+
+VIEWS.timeoff = {
+  render(el) {
+    (async () => {
+      const mine = DEMO ? DEMO.time_off.filter(r => r.profile_id === ME.id) : (await sb.from('time_off').select('*').eq('profile_id', ME.id).order('from_date', { ascending: false })).data;
+      const waiting = can('timeoff') ? (DEMO ? DEMO.time_off.filter(r => r.status === 'pending') : (await sb.from('time_off').select('*, profiles(first_name,last_name)').eq('status', 'pending')).data) : new Array();
+      el.innerHTML = '<div class="spread"><h2>Time off</h2><button class="btn btn-primary" id="req">Request time off</button></div><h3>My requests</h3>' +
+        (((mine || new Array()).length) ? '<ul class="list">' + mine.map(r => '<li>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + ' <span class="pill ' + r.status + '">' + esc(r.status) + '</span></li>').join('') + '</ul>' : '<p class="muted">Nothing requested.</p>') +
+        (can('timeoff') ? '<h3 style="margin-top:1.2rem">Waiting</h3>' + (((waiting || new Array()).length) ? '<ul class="list">' + waiting.map(r => '<li><div><strong>' + esc(fullName(r.profiles)) + '</strong><br>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + '</div><div class="row"><button class="btn btn-sm" data-yes="' + r.id + '">Approve</button><button class="btn btn-sm" data-no="' + r.id + '">Deny</button></div></li>').join('') + '</ul>' : '<p class="muted">None.</p>') : '');
+      qs('#req').onclick = () => modal('Request time off',
+        '<div class="row"><div class="field" style="flex:1"><label>From</label><input id="r1" type="date"></div><div class="field" style="flex:1"><label>To</label><input id="r2" type="date"></div></div>' +
+        '<div class="field"><label>Type</label><select id="r3"><option>Vacation</option><option>Personal</option><option>Sick</option><option>Unpaid</option></select></div>' +
+        '<button class="btn btn-primary" id="r4">Send request</button>',
+        (root, close) => {
+          qs('#r4').onclick = async () => {
+            if (!qs('#r1').value || !qs('#r2').value) return toast('Pick both dates.', 'warn');
+            if (DEMO) { DEMO.time_off.push({ id: 'to' + Date.now(), profile_id: ME.id, profiles: ME, from_date: qs('#r1').value, to_date: qs('#r2').value, kind: qs('#r3').value, status: 'pending' }); close(); toast('Sent.'); window.render(); return; }
+            const { error } = await sb.from('time_off').insert({ profile_id: ME.id, from_date: qs('#r1').value, to_date: qs('#r2').value, kind: qs('#r3').value });
+            if (error) return toast(error.message, 'bad');
+            close(); toast('Sent.'); window.render();
+          };
+        });
+      const set = async (id, s) => {
+        if (DEMO) { const item = DEMO.time_off.find(x => x.id === id); if (item) item.status = s; toast('Request ' + s + '.'); window.render(); return; }
+        const { error } = await sb.from('time_off').update({ status: s }).eq('id', id);
+        if (error) return toast(error.message, 'bad');
+        toast('Request ' + s + '.'); window.render();
+      };
+      qsa('[data-yes]', el).forEach(b => b.onclick = () => set(b.dataset.yes, 'approved'));
+      qsa('[data-no]', el).forEach(b => b.onclick = () => set(b.dataset.no, 'denied'));
+    })();
+  }
+};
+
+VIEWS.announce = {
+  render(el) {
+    (async () => {
+      const data = DEMO ? DEMO.announcements : (await sb.from('announcements').select('*').order('created_at', { ascending: false })).data;
+      el.innerHTML = '<h2>Announcements</h2>' + (can('announce') ? '<div class="card"><textarea id="txt" placeholder="Message the whole team"></textarea><button class="btn btn-primary" id="post" style="margin-top:.5rem">Post to everyone</button></div>' : '') +
+        (((data || new Array()).length) ? '<ul class="list" style="margin-top:1rem">' + data.map(a => '<li><div>' + esc(a.body) + '<br><small class="muted">' + esc(a.by_name || '') + '</small></div></li>').join('') + '</ul>' : '<p class="muted">Nothing posted.</p>');
+      if (qs('#post')) qs('#post').onclick = async () => {
+        const v = qs('#txt').value.trim(); if (!v) return;
+        if (DEMO) { DEMO.announcements.unshift({ id: 'a' + Date.now(), body: v, by_name: fullName(ME), created_at: new Date().toISOString() }); window.render(); return; }
+        const { error } = await sb.from('announcements').insert({ body: v, by_name: fullName(ME) });
+        if (error) return toast(error.message, 'bad');
+        window.render();
+      };
+    })();
+  }
+};
+
+VIEWS.settings = {
+  guard: () => can('settings'),
+  render(el) {
+    el.innerHTML = '<h2>Settings</h2><div class="card"><div class="field"><label>Business name</label><input id="s1" value="' + esc(BIZ.name) + '"></div>' +
+      '<div class="field"><label>Logo</label><img src="' + esc(logo()) + '" style="width:88px;border-radius:12px;margin-bottom:.5rem"><input id="s2" type="file" accept="image/*"></div>' +
+      '<div class="row"><div class="field" style="flex:1"><label>Week starts</label><select id="s3">' + ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => '<option value="' + i + '"' + (BIZ.week_start === i ? ' selected' : '') + '>' + d + '</option>').join('') + '</select></div>' +
+      '<div class="field" style="flex:1"><label>Clock format</label><select id="s4"><option value="12"' + (BIZ.time_format === '12' ? ' selected' : '') + '>1:32 PM</option><option value="24"' + (BIZ.time_format === '24' ? ' selected' : '') + '>13:32</option></select></div></div>' +
+      '<div class="row"><div class="field" style="flex:1"><label>Daily overtime after (h)</label><input id="s5" type="number" step="0.5" value="' + BIZ.ot_daily + '"></div><div class="field" style="flex:1"><label>Double time after (h)</label><input id="s6" type="number" step="0.5" value="' + BIZ.ot_double + '"></div></div>' +
+      '<button class="btn btn-primary" id="save">Save settings</button></div>' +
+      '<div class="card" style="margin-top:1rem"><h3>Backup</h3><p class="muted">Your data lives in the cloud now. Download a copy any time.</p><button class="btn" id="dl">Download JSON</button></div>' +
+      '<div class="card" style="margin-top:1rem"><h3>Danger zone</h3><button class="btn btn-danger" id="erase">Erase all business data</button></div>';
+    qs('#save').onclick = async () => {
+      const updates = { name: qs('#s1').value.trim() || 'My Business', week_start: Number(qs('#s3').value), time_format: qs('#s4').value, ot_daily: Number(qs('#s5').value) || 8, ot_double: Number(qs('#s6').value) || 12 };
+      if (DEMO) { Object.assign(BIZ, updates); toast('Saved in demo.'); window.render(); return; }
+      const { error } = await sb.from('businesses').update(updates).eq('id', BIZ.id);
+      if (error) return toast(error.message, 'bad');
+      toast('Saved.'); await loadContext(); window.render();
+    };
+    qs('#s2').onchange = async e => {
+      if (DEMO) return toast('Logo upload is disabled in demo mode.', 'warn');
+      const f = e.target.files[0]; if (!f) return;
+      const path = BIZ.id + '/' + Date.now() + '-' + f.name.replace(/[^a-z0-9.]/gi, '');
+      const { error } = await sb.storage.from('logos').upload(path, f, { upsert: true });
+      if (error) return toast(error.message, 'bad');
+      const { data } = sb.storage.from('logos').getPublicUrl(path);
+      await sb.from('businesses').update({ logo_url: data.publicUrl }).eq('id', BIZ.id);
+      toast('Logo updated.'); await loadContext(); window.render();
+    };
+    qs('#dl').onclick = async () => {
+      const out = { business: BIZ, profiles: TEAM };
+      if (DEMO) Object.assign(out, DEMO);
+      else for (const t of ['shifts', 'punches', 'time_off', 'announcements', 'applicants']) { const { data } = await sb.from(t).select('*'); out[t] = data || new Array(); }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }));
+      a.download = 'staff-u-lator-backup-' + todayISO() + '.json';
+      a.click();
+    };
+    qs('#erase').onclick = async () => {
+      if (!confirm('Delete all shifts, hours, requests and staff? Your login stays.')) return;
+      if (DEMO) { DEMO.shifts = new Array(); DEMO.punches = new Array(); DEMO.time_off = new Array(); DEMO.announcements = new Array(); DEMO.applicants = new Array(); TEAM = [ME]; toast('Demo data erased.'); window.render(); return; }
+      await sb.from('punches').delete().eq('business_id', BIZ.id);
+      await sb.from('shifts').delete().eq('business_id', BIZ.id);
+      await sb.from('time_off').delete().eq('business_id', BIZ.id);
+      await sb.from('announcements').delete().eq('business_id', BIZ.id);
+      await sb.from('applicants').delete().eq('business_id', BIZ.id);
+      await sb.from('profiles').delete().eq('business_id', BIZ.id).neq('role', 'owner');
+      toast('Erased.'); await loadContext(); window.render();
+    };
+  }
+};
+
+VIEWS.me = {
+  render(el) {
+    el.innerHTML = '<h2>My account</h2><div class="card">' + avatar(ME) +
+      '<p style="margin-top:.6rem"><strong>' + esc(fullName(ME)) + '</strong><br><span class="muted">' + esc(ME.email) + ' · ' + esc(ME.role) + '</span></p>' +
+      '<div class="row"><button class="btn" id="theme">Toggle dark mode</button><button class="btn" id="out">' + (DEMO ? 'Exit demo' : 'Sign out') + '</button></div></div>';
+    qs('#theme').onclick = () => {
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
+      localStorage.setItem('staffulator_theme', dark ? 'light' : 'dark');
+    };
+    qs('#out').onclick = async () => { if (DEMO) return exitDemo(); await sb.auth.signOut(); ME = BIZ = null; window.render(); };
+  }
+};
+
+if (window.registerExtras) {
+  window.registerExtras(VIEWS, { sb, qs, qsa, esc, money, num, avatar, fullName, can, toast, modal, loadContext, todayISO, addDays, startOfWeek, fmtDate, hrsOf, route, logo, renderAuth, renderReset, exitDemo });
+}
