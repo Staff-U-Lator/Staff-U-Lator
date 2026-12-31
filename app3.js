@@ -55,9 +55,7 @@ function toast(msg, kind) {
 
 function modal(title, body, mount, wide) {
   const root = $('#modal-root');
-  root.innerHTML = '<div class="modal-backdrop"><div class="modal' + (wide ? ' wide' : '') + '">' +
-    '<div class="modal-head"><h2>' + esc(title) + '</h2><button class="icon-btn" id="mx">✕</button></div>' +
-    '<div class="modal-body">' + body + '</div></div></div>';
+  root.innerHTML = '<div class="modal-backdrop"><div class="modal' + (wide ? ' wide' : '') + '"><div class="modal-head"><h2>' + esc(title) + '</h2><button class="icon-btn" id="mx">✕</button></div><div class="modal-body">' + body + '</div></div></div>';
   const close = () => { root.innerHTML = ''; };
   $('#mx').onclick = close;
   $('.modal-backdrop').addEventListener('click', e => { if (e.target.classList.contains('modal-backdrop')) close(); });
@@ -68,10 +66,8 @@ function modal(title, body, mount, wide) {
 const avatar = u => '<div class="avatar">' + esc(initials(u)) + '</div>';
 const logo = () => (BIZ && BIZ.logo_url) || 'icon-1024.png';
 
-/* ---------- demo sandbox ---------- */
 function startDemo() {
-  const t = todayISO();
-  const wk = startOfWeek(t, 0);
+  const t = todayISO(), wk = startOfWeek(t, 0);
   ME = { id: 'demo-owner', business_id: 'demo-biz', first_name: 'Sam', last_name: 'Rivera', email: 'sam@bluebirdcafe.demo', role: 'owner', rate: 28, active: true, perms: {} };
   BIZ = { id: 'demo-biz', name: 'Bluebird Cafe (Live Demo)', week_start: 0, time_format: '12', ot_daily: 8, ot_double: 12, employee_limit: 25, sub_status: 'active', plan: 'pro', auto_lock: 60 };
   TEAM = [
@@ -92,9 +88,7 @@ function startDemo() {
       { id: 'p1', profile_id: 'demo-2', profiles: { first_name: 'Maya', last_name: 'Chen' }, date: addDays(wk, 1), clock_in: '08:58', clock_out: '17:04', breaks: [], status: 'approved' },
       { id: 'p2', profile_id: 'demo-3', profiles: { first_name: 'Jordan', last_name: 'Taylor' }, date: addDays(wk, 2), clock_in: '11:00', clock_out: '19:15', breaks: [], status: 'pending' }
     ],
-    time_off: [
-      { id: 'to1', profile_id: 'demo-4', profiles: { first_name: 'Alex', last_name: 'Brooks' }, from_date: addDays(t, 10), to_date: addDays(t, 12), kind: 'Vacation', status: 'pending' }
-    ],
+    time_off: [{ id: 'to1', profile_id: 'demo-4', profiles: { first_name: 'Alex', last_name: 'Brooks' }, from_date: addDays(t, 10), to_date: addDays(t, 12), kind: 'Vacation', status: 'pending' }],
     announcements: [
       { id: 'a1', body: 'Welcome to the Bluebird Cafe interactive demo! Try claiming an open shift, dragging shifts on the schedule, or clocking in.', by_name: 'Sam Rivera', created_at: new Date().toISOString() },
       { id: 'a2', body: 'New espresso roast arrives Friday morning — quick 10-minute tasting at 8:30 AM.', by_name: 'Maya Chen', created_at: new Date().toISOString() }
@@ -124,12 +118,7 @@ async function loadContext() {
   try {
     const res = await withTimeout(sb.auth.getSession(), 8000);
     const session = res && res.data ? res.data.session : null;
-    if (!session) {
-      ME = BIZ = null;
-      if (window.SL && window.SL.set) window.SL.set(null, null);
-      render();
-      return false;
-    }
+    if (!session) { ME = BIZ = null; if (window.SL && window.SL.set) window.SL.set(null, null); render(); return false; }
     const { data: p, error: pErr } = await withTimeout(sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle(), 8000);
     if (pErr) toast('Profile lookup issue: ' + pErr.message, 'bad');
     ME = p || null;
@@ -143,39 +132,20 @@ async function loadContext() {
     TEAM = team || [];
     return true;
   } catch (e) {
-    ME = BIZ = null;
-    if (window.SL && window.SL.set) window.SL.set(null, null);
-    renderAuth('login');
-    return false;
+    ME = BIZ = null; if (window.SL && window.SL.set) window.SL.set(null, null); renderAuth('login'); return false;
   }
 }
 
-/* ---------- auth screens ---------- */
 function renderAuth(mode) {
   const m = mode || 'login';
-  const demoBlock = '<div style="margin-top:1rem;padding-top:1rem;border-top:1px solid rgba(128,128,128,.2)">' +
-    '<button class="btn" id="demo" style="width:100%">Try live demo (no login required)</button>' +
-    '<p class="muted" style="margin-top:.45rem;font-size:.8rem">Explore a sample cafe with shifts, time clock & team data.</p></div>';
-
-  $('#app').innerHTML = '<div class="auth"><div class="card">' +
-    '<img class="bigmark" src="icon-1024.png" alt="Staff-U-Lator">' +
-    '<h1>STAFF-U-LATOR</h1><p class="muted">' + (m === 'signup' ? 'Two minutes to set up. No card needed.' : m === 'login' ? 'Log in to continue.' : m === 'resend' ? 'Enter your email to get a new confirmation link.' : 'We will email you a reset link.') + '</p>' +
+  const demoBlock = '<div style="margin-top:1rem;padding-top:1rem;border-top:1px solid rgba(128,128,128,.2)"><button class="btn" id="demo" style="width:100%">Try live demo (no login required)</button><p class="muted" style="margin-top:.45rem;font-size:.8rem">Explore a sample cafe with shifts, time clock & team data.</p></div>';
+  $('#app').innerHTML = '<div class="auth"><div class="card"><img class="bigmark" src="icon-1024.png" alt="Staff-U-Lator"><h1>STAFF-U-LATOR</h1><p class="muted">' +
+    (m === 'signup' ? 'Two minutes to set up. No card needed.' : m === 'login' ? 'Log in to continue.' : m === 'resend' ? 'Enter your email to get a new confirmation link.' : 'We will email you a reset link.') + '</p>' +
     (m === 'signup'
-      ? '<div class="field"><label>Business name</label><input id="w1" placeholder="Bluebird Cafe"></div>' +
-        '<div class="field"><label>Your name</label><input id="w2" placeholder="Sam Rivera"></div>' +
-        '<div class="field"><label>Email</label><input id="w3" type="email" placeholder="you@example.com"></div>' +
-        '<div class="field"><label>Password (8+ characters)</label><input id="w4" type="password"></div>' +
-        '<button class="btn btn-primary" id="go" style="width:100%">Create business</button>' +
-        '<p class="muted" style="margin-top:.65rem;font-size:.85rem">Already have an account? <a href="#" id="toLogin">Log in</a></p>' + demoBlock
+      ? '<div class="field"><label>Business name</label><input id="w1" placeholder="Bluebird Cafe"></div><div class="field"><label>Your name</label><input id="w2" placeholder="Sam Rivera"></div><div class="field"><label>Email</label><input id="w3" type="email" placeholder="you@example.com"></div><div class="field"><label>Password (8+ characters)</label><input id="w4" type="password"></div><button class="btn btn-primary" id="go" style="width:100%">Create business</button><p class="muted" style="margin-top:.65rem;font-size:.85rem">Already have an account? <a href="#" id="toLogin">Log in</a></p>' + demoBlock
       : m === 'login'
-      ? '<div class="field"><label>Email</label><input id="l1" type="email"></div>' +
-        '<div class="field"><label>Password</label><input id="l2" type="password"></div>' +
-        '<button class="btn btn-primary" id="go" style="width:100%">Log in</button>' +
-        '<p class="muted" style="margin-top:.75rem;font-size:.85rem"><a href="#" id="toForgot">Forgot your password?</a> · <a href="#" id="toResend">Resend confirmation email</a></p>' +
-        '<p class="muted" style="font-size:.85rem">New here? <a href="#" id="toSignup">Create a business</a></p>' + demoBlock
-      : '<div class="field"><label>Email</label><input id="l1" type="email"></div>' +
-        '<button class="btn btn-primary" id="go" style="width:100%">' + (m === 'resend' ? 'Resend confirmation email' : 'Send reset link') + '</button>' +
-        '<p class="muted" style="margin-top:.75rem;font-size:.85rem"><a href="#" id="toLogin">Back to log in</a></p>') +
+      ? '<div class="field"><label>Email</label><input id="l1" type="email"></div><div class="field"><label>Password</label><input id="l2" type="password"></div><button class="btn btn-primary" id="go" style="width:100%">Log in</button><p class="muted" style="margin-top:.75rem;font-size:.85rem"><a href="#" id="toForgot">Forgot your password?</a> · <a href="#" id="toResend">Resend confirmation email</a></p><p class="muted" style="font-size:.85rem">New here? <a href="#" id="toSignup">Create a business</a></p>' + demoBlock
+      : '<div class="field"><label>Email</label><input id="l1" type="email"></div><button class="btn btn-primary" id="go" style="width:100%">' + (m === 'resend' ? 'Resend confirmation email' : 'Send reset link') + '</button><p class="muted" style="margin-top:.75rem;font-size:.85rem"><a href="#" id="toLogin">Back to log in</a></p>') +
     '</div></div>';
 
   if ($('#toLogin')) $('#toLogin').onclick = e => { e.preventDefault(); renderAuth('login'); };
@@ -236,11 +206,7 @@ function renderAuth(mode) {
 }
 
 function renderOnboard() {
-  $('#app').innerHTML = '<div class="auth"><div class="card"><img class="bigmark" src="icon-1024.png" alt="">' +
-    '<h1>Name your business</h1><p class="muted">One last step.</p>' +
-    '<div class="field"><label>Business name</label><input id="b1" placeholder="Bluebird Cafe"></div>' +
-    '<button class="btn btn-primary" id="go" style="width:100%">Create business</button>' +
-    '<p class="muted" style="font-size:.85rem;margin-top:.75rem"><a href="#" id="out">Sign out</a></p></div></div>';
+  $('#app').innerHTML = '<div class="auth"><div class="card"><img class="bigmark" src="icon-1024.png" alt=""><h1>Name your business</h1><p class="muted">One last step.</p><div class="field"><label>Business name</label><input id="b1" placeholder="Bluebird Cafe"></div><button class="btn btn-primary" id="go" style="width:100%">Create business</button><p class="muted" style="font-size:.85rem;margin-top:.75rem"><a href="#" id="out">Sign out</a></p></div></div>';
   $('#out').onclick = async e => { e.preventDefault(); await sb.auth.signOut(); render(); };
   $('#go').onclick = async () => {
     const n = $('#b1').value.trim();
@@ -253,9 +219,7 @@ function renderOnboard() {
 }
 
 function renderReset() {
-  $('#app').innerHTML = '<div class="auth"><div class="card"><h1>New password</h1>' +
-    '<div class="field"><label>Password (8+)</label><input id="p1" type="password"></div>' +
-    '<button class="btn btn-primary" id="go" style="width:100%">Save password</button></div></div>';
+  $('#app').innerHTML = '<div class="auth"><div class="card"><h1>New password</h1><div class="field"><label>Password (8+)</label><input id="p1" type="password"></div><button class="btn btn-primary" id="go" style="width:100%">Save password</button></div></div>';
   $('#go').onclick = async () => {
     const pw = $('#p1').value;
     if (pw.length < 8) return toast('At least 8 characters.', 'warn');
@@ -267,37 +231,25 @@ function renderReset() {
   };
 }
 
-/* ---------- views ---------- */
 const VIEWS = {};
 
 VIEWS.dashboard = {
   render(el) {
     const t = todayISO();
     (async () => {
-      let mine, open, ann;
-      if (DEMO) {
-        mine = DEMO.shifts.filter(s => s.date === t && s.profile_id === ME.id);
-        open = DEMO.shifts.filter(s => s.date === t && !s.profile_id && s.status === 'published');
-        ann = DEMO.announcements.slice(0, 4);
-      } else {
-        mine = (await sb.from('shifts').select('*').eq('date', t).eq('profile_id', ME.id).order('start_time')).data;
-        open = (await sb.from('shifts').select('*').eq('date', t).is('profile_id', null).eq('status', 'published')).data;
-        ann = (await sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(4)).data;
-      }
-      el.innerHTML = '<h2>Good to see you, ' + esc(ME.first_name || 'there') + '</h2><p class="muted">' + esc(fmtLong(t)) + '</p>' +
-        '<div class="grid2"><div class="card"><h3>My shifts today</h3>' +
+      let mine = DEMO ? DEMO.shifts.filter(s => s.date === t && s.profile_id === ME.id) : (await sb.from('shifts').select('*').eq('date', t).eq('profile_id', ME.id).order('start_time')).data;
+      let open = DEMO ? DEMO.shifts.filter(s => s.date === t && !s.profile_id && s.status === 'published') : (await sb.from('shifts').select('*').eq('date', t).is('profile_id', null).eq('status', 'published')).data;
+      let ann = DEMO ? DEMO.announcements.slice(0, 4) : (await sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(4)).data;
+      el.innerHTML = '<h2>Good to see you, ' + esc(ME.first_name || 'there') + '</h2><p class="muted">' + esc(fmtLong(t)) + '</p><div class="grid2"><div class="card"><h3>My shifts today</h3>' +
         ((mine || []).length ? '<ul class="list">' + mine.map(s => '<li><strong>' + esc(fmtTime(s.start_time)) + ' – ' + esc(fmtTime(s.end_time)) + '</strong>' + (s.note ? ' · ' + esc(s.note) : '') + ' <span class="pill ' + s.status + '">' + esc(s.status) + '</span></li>').join('') + '</ul>' : '<p class="muted">Nothing today.</p>') +
         '</div><div class="card"><h3>Open shifts</h3>' +
         ((open || []).length ? '<ul class="list">' + open.map(s => '<li><div><strong>' + esc(fmtTime(s.start_time)) + ' – ' + esc(fmtTime(s.end_time)) + '</strong>' + (s.note ? '<br><small>' + esc(s.note) + '</small>' : '') + '</div><button class="btn btn-sm" data-claim="' + s.id + '">Claim</button></li>').join('') + '</ul>' : '<p class="muted">None today.</p>') +
-        '</div></div>' +
-        ((ann || []).length ? '<div class="card" style="margin-top:1rem"><h3>Announcements</h3><ul class="list">' + ann.map(a => '<li><div>' + esc(a.body) + (a.by_name ? '<br><small class="muted">' + esc(a.by_name) + '</small>' : '') + '</div></li>').join('') + '</ul></div>' : '');
-
+        '</div></div>' + ((ann || []).length ? '<div class="card" style="margin-top:1rem"><h3>Announcements</h3><ul class="list">' + ann.map(a => '<li><div>' + esc(a.body) + (a.by_name ? '<br><small class="muted">' + esc(a.by_name) + '</small>' : '') + '</div></li>').join('') + '</ul></div>' : '');
       $$('[data-claim]', el).forEach(b => b.onclick = async () => {
         if (DEMO) { const s = DEMO.shifts.find(x => x.id === b.dataset.claim); if (s) s.profile_id = ME.id; toast('Shift claimed.'); render(); return; }
         const { error } = await sb.from('shifts').update({ profile_id: ME.id }).eq('id', b.dataset.claim);
         if (error) return toast(error.message, 'bad');
-        toast('Shift claimed.');
-        render();
+        toast('Shift claimed.'); render();
       });
     })();
   }
@@ -317,15 +269,9 @@ VIEWS.schedule = {
       };
       const rows = TEAM.map(e => '<tr><td>' + avatar(e) + ' ' + esc(fullName(e)) + '</td>' + days.map(d => '<td class="dropzone" data-date="' + d + '" data-emp="' + e.id + '">' + all.filter(s => s.date === d && s.profile_id === e.id).map(s => chip(s, e.id)).join('') + '<button class="celladd" data-add data-date="' + d + '" data-emp="' + e.id + '">+</button></td>').join('') + '</tr>').join('');
       const openRow = '<tr><td><strong>Open shifts</strong></td>' + days.map(d => '<td class="dropzone" data-date="' + d + '" data-emp="">' + all.filter(s => s.date === d && !s.profile_id).map(s => chip(s, null)).join('') + '<button class="celladd" data-add data-date="' + d + '" data-emp="">+</button></td>').join('') + '</tr>';
-
-      el.innerHTML =
-        '<div class="spread"><h2>Schedule</h2><div class="row">' +
-        '<button class="btn btn-sm" id="prev">←</button><strong>' + esc(fmtDate(days[0])) + ' – ' + esc(fmtDate(days[6])) + '</strong>' +
-        '<button class="btn btn-sm" id="next">→</button><button class="btn btn-sm" id="today">Today</button>' +
-        '<button class="btn btn-sm" id="copy">Copy last week</button><button class="btn btn-sm btn-primary" id="publish">Publish week</button></div></div>' +
+      el.innerHTML = '<div class="spread"><h2>Schedule</h2><div class="row"><button class="btn btn-sm" id="prev">←</button><strong>' + esc(fmtDate(days[0])) + ' – ' + esc(fmtDate(days[6])) + '</strong><button class="btn btn-sm" id="next">→</button><button class="btn btn-sm" id="today">Today</button><button class="btn btn-sm" id="copy">Copy last week</button><button class="btn btn-sm btn-primary" id="publish">Publish week</button></div></div>' +
         (drafts ? '<p class="banner warn">' + drafts + ' draft shift(s) not visible to staff yet.</p>' : '') +
         '<div class="schedwrap"><table class="sched"><thead><tr><th>Employee</th>' + days.map(d => '<th>' + esc(fmtDate(d)) + '</th>').join('') + '</tr></thead><tbody>' + rows + openRow + '</tbody></table></div>';
-
       const go = d => { history.replaceState(null, '', '#/schedule/' + d); render(); };
       $('#prev').onclick = () => go(addDays(anchor, -7));
       $('#next').onclick = () => go(addDays(anchor, 7));
@@ -333,8 +279,7 @@ VIEWS.schedule = {
       $('#copy').onclick = async () => {
         if (!all.length) return toast('This week is empty.', 'warn');
         if (DEMO) { all.forEach((s, idx) => DEMO.shifts.push({ ...s, id: 's' + Date.now() + idx, date: addDays(s.date, 7), status: 'draft' })); toast('Copied to next week.'); go(addDays(anchor, 7)); return; }
-        const src = all.map(s => ({ ...s, id: undefined, date: addDays(s.date, 7), status: 'draft' }));
-        const { error } = await sb.from('shifts').insert(src);
+        const { error } = await sb.from('shifts').insert(all.map(s => ({ ...s, id: undefined, date: addDays(s.date, 7), status: 'draft' })));
         if (error) return toast(error.message, 'bad');
         toast('Copied to next week.'); go(addDays(anchor, 7));
       };
@@ -346,7 +291,6 @@ VIEWS.schedule = {
         if (error) return toast(error.message, 'bad');
         toast(ids.length + ' shift(s) published.'); render();
       };
-
       $$('[data-add]', el).forEach(b => b.onclick = () => shiftModal(null, b.dataset.date, b.dataset.emp));
       $$('[data-shift]', el).forEach(b => b.onclick = () => shiftModal(b.dataset.shift));
       $$('.chip', el).forEach(c => c.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', c.dataset.shift)));
@@ -362,15 +306,12 @@ VIEWS.schedule = {
           toast('Shift moved.'); render();
         });
       });
-
       function shiftModal(id, date, empId) {
         const s = id ? all.find(x => x.id === id) : null;
         modal(s ? 'Edit shift' : 'Add shift',
-          '<div class="field"><label>Employee</label><select id="f-emp"><option value="">Open shift</option>' +
-          TEAM.map(e => '<option value="' + e.id + '"' + ((s ? s.profile_id : empId) === e.id ? ' selected' : '') + '>' + esc(fullName(e)) + '</option>').join('') + '</select></div>' +
+          '<div class="field"><label>Employee</label><select id="f-emp"><option value="">Open shift</option>' + TEAM.map(e => '<option value="' + e.id + '"' + ((s ? s.profile_id : empId) === e.id ? ' selected' : '') + '>' + esc(fullName(e)) + '</option>').join('') + '</select></div>' +
           '<div class="field"><label>Date</label><input id="f-date" type="date" value="' + (s ? s.date : date) + '"></div>' +
-          '<div class="row"><div class="field" style="flex:1"><label>Start</label><input id="f-start" type="time" value="' + (s ? s.start_time : '09:00') + '"></div>' +
-          '<div class="field" style="flex:1"><label>End</label><input id="f-end" type="time" value="' + (s ? s.end_time : '17:00') + '"></div></div>' +
+          '<div class="row"><div class="field" style="flex:1"><label>Start</label><input id="f-start" type="time" value="' + (s ? s.start_time : '09:00') + '"></div><div class="field" style="flex:1"><label>End</label><input id="f-end" type="time" value="' + (s ? s.end_time : '17:00') + '"></div></div>' +
           '<div class="field"><label>Note</label><input id="f-note" value="' + esc(s ? s.note : '') + '"></div>' +
           '<div class="row"><button class="btn btn-primary" id="f-save">Save</button>' + (s ? '<button class="btn btn-danger" id="f-del">Delete</button>' : '') + '</div>',
           (root, close) => {
@@ -382,14 +323,12 @@ VIEWS.schedule = {
               if (error) return toast(error.message, 'bad');
               close(); toast('Saved.'); render();
             };
-            if (s) {
-              $('#f-del').onclick = async () => {
-                if (DEMO) { DEMO.shifts = DEMO.shifts.filter(x => x.id !== s.id); close(); toast('Deleted.'); render(); return; }
-                const { error } = await sb.from('shifts').delete().eq('id', s.id);
-                if (error) return toast(error.message, 'bad');
-                close(); toast('Deleted.'); render();
-              };
-            }
+            if (s) $('#f-del').onclick = async () => {
+              if (DEMO) { DEMO.shifts = DEMO.shifts.filter(x => x.id !== s.id); close(); toast('Deleted.'); render(); return; }
+              const { error } = await sb.from('shifts').delete().eq('id', s.id);
+              if (error) return toast(error.message, 'bad');
+              close(); toast('Deleted.'); render();
+            };
           });
       }
     })();
@@ -402,11 +341,9 @@ VIEWS.employees = {
     (async () => {
       const team = DEMO ? TEAM : (await sb.from('profiles').select('*').order('first_name')).data;
       const limit = planOk() ? (BIZ.employee_limit || 999) : 3;
-      el.innerHTML = '<div class="spread"><h2>Employees</h2><button class="btn btn-primary" id="add">Add employee</button></div>' +
-        '<div class="tablewrap"><table><thead><tr><th>Name</th><th>Role</th><th>Rate</th><th>Email</th><th>Active</th><th></th></tr></thead><tbody>' +
+      el.innerHTML = '<div class="spread"><h2>Employees</h2><button class="btn btn-primary" id="add">Add employee</button></div><div class="tablewrap"><table><thead><tr><th>Name</th><th>Role</th><th>Rate</th><th>Email</th><th>Active</th><th></th></tr></thead><tbody>' +
         ((team || []).map(x => '<tr><td>' + avatar(x) + ' ' + esc(fullName(x)) + '</td><td><span class="pill open">' + esc(x.role) + '</span></td><td>' + (can('payrates') ? esc(money(x.rate)) : '—') + '</td><td>' + esc(x.email) + '</td><td>' + (x.active ? 'Yes' : 'No') + '</td><td><button class="btn btn-sm" data-edit="' + x.id + '">Edit</button></td></tr>').join('') || '<tr><td colspan="6" class="empty">No employees yet.</td></tr>') +
         '</tbody></table></div><p class="muted" style="margin-top:.75rem">Plan allows ' + (planOk() ? 'unlimited' : limit) + ' team members. Currently ' + ((team || []).length) + '.</p>';
-
       $('#add').onclick = () => {
         if (!DEMO && !planOk() && (team || []).length >= limit) {
           toast('Free plan allows up to 3 team members. Upgrade to Pro for unlimited staff.', 'warn');
@@ -415,15 +352,12 @@ VIEWS.employees = {
         edit(null);
       };
       $$('[data-edit]', el).forEach(b => b.onclick = () => edit(b.dataset.edit));
-
       function edit(id) {
         const x = id ? (team || []).find(v => v.id === id) : null;
         modal(x ? 'Edit employee' : 'Add employee',
-          '<div class="row"><div class="field" style="flex:1"><label>First name</label><input id="f1" value="' + esc(x ? x.first_name : '') + '"></div>' +
-          '<div class="field" style="flex:1"><label>Last name</label><input id="f2" value="' + esc(x ? x.last_name : '') + '"></div></div>' +
+          '<div class="row"><div class="field" style="flex:1"><label>First name</label><input id="f1" value="' + esc(x ? x.first_name : '') + '"></div><div class="field" style="flex:1"><label>Last name</label><input id="f2" value="' + esc(x ? x.last_name : '') + '"></div></div>' +
           (x ? '' : '<div class="field"><label>Email (their login)</label><input id="f3" type="email"></div>') +
-          '<div class="row"><div class="field" style="flex:1"><label>Pay rate</label><input id="f4" type="number" step="0.01" value="' + (x ? x.rate : '') + '"></div>' +
-          '<div class="field" style="flex:1"><label>Role</label><select id="f5"><option value="employee"' + (x && x.role === 'employee' ? ' selected' : '') + '>Employee</option><option value="manager"' + (x && x.role === 'manager' ? ' selected' : '') + '>Manager</option></select></div></div>' +
+          '<div class="row"><div class="field" style="flex:1"><label>Pay rate</label><input id="f4" type="number" step="0.01" value="' + (x ? x.rate : '') + '"></div><div class="field" style="flex:1"><label>Role</label><select id="f5"><option value="employee"' + (x && x.role === 'employee' ? ' selected' : '') + '>Employee</option><option value="manager"' + (x && x.role === 'manager' ? ' selected' : '') + '>Manager</option></select></div></div>' +
           '<fieldset><legend>Manager permissions</legend>' + PERMS.map(p => '<label class="check"><input type="checkbox" data-perm="' + p + '"' + (x && x.perms && x.perms[p] ? ' checked' : '') + '> ' + p + '</label>').join('') + '</fieldset>' +
           (x ? '<div class="field"><label>Active</label><select id="f7"><option value="true"' + (x.active ? ' selected' : '') + '>Active</option><option value="false"' + (!x.active ? ' selected' : '') + '>Deactivated</option></select></div>' : '') +
           '<div class="row"><button class="btn btn-primary" id="save">Save</button></div>',
@@ -433,11 +367,7 @@ VIEWS.employees = {
               $$('[data-perm]', root).forEach(c => { if (c.checked) perms[c.dataset.perm] = true; });
               if (DEMO) {
                 if (x) { x.first_name = $('#f1').value.trim(); x.last_name = $('#f2').value.trim(); x.rate = Number($('#f4').value) || 0; x.role = $('#f5').value; x.perms = perms; x.active = $('#f7').value === 'true'; }
-                else {
-                  const email = $('#f3').value.trim().toLowerCase();
-                  if (!email) return toast('Email required.', 'warn');
-                  TEAM.push({ id: 'demo-' + Date.now(), business_id: 'demo-biz', first_name: $('#f1').value.trim(), last_name: $('#f2').value.trim(), email, role: $('#f5').value, rate: Number($('#f4').value) || 0, active: true, perms });
-                }
+                else { const email = $('#f3').value.trim().toLowerCase(); if (!email) return toast('Email required.', 'warn'); TEAM.push({ id: 'demo-' + Date.now(), business_id: 'demo-biz', first_name: $('#f1').value.trim(), last_name: $('#f2').value.trim(), email, role: $('#f5').value, rate: Number($('#f4').value) || 0, active: true, perms }); }
                 close(); toast('Saved in demo.'); render(); return;
               }
               if (x) {
@@ -467,17 +397,10 @@ VIEWS.timeclock = {
     (async () => {
       let p = DEMO ? (DEMO.punches.find(x => x.profile_id === ME.id && x.date === t && !x.clock_out) || null) : (await sb.from('punches').select('*').eq('profile_id', ME.id).eq('date', t).is('clock_out', null).maybeSingle()).data;
       let done = DEMO ? DEMO.punches.filter(x => x.profile_id === ME.id && x.date === t && x.clock_out) : (await sb.from('punches').select('*').eq('profile_id', ME.id).eq('date', t).not('clock_out', 'is', null)).data;
-      el.innerHTML = '<h2>Time clock</h2><p class="muted">' + esc(fmtLong(t)) + '</p>' +
-        '<div class="card"><div class="bigclock" id="clk">' + esc(fmtLiveClock()) + '</div>' +
+      el.innerHTML = '<h2>Time clock</h2><p class="muted">' + esc(fmtLong(t)) + '</p><div class="card"><div class="bigclock" id="clk">' + esc(fmtLiveClock()) + '</div>' +
         (p ? '<p class="muted">Clocked in since <strong>' + esc(fmtTime(p.clock_in)) + '</strong></p><div class="row"><button class="btn btn-primary" id="out">Clock out</button><button class="btn" id="brk">' + (p.breaks && p.breaks.length && !p.breaks[p.breaks.length - 1].out ? 'End break' : 'Start break') + '</button></div>' : '<p class="muted">Currently clocked out</p><button class="btn btn-primary" id="in">Clock in</button>') +
         '</div>' + ((done || []).length ? '<div class="card" style="margin-top:1rem"><h3>Finished today</h3><ul class="list">' + done.map(x => '<li>' + esc(fmtTime(x.clock_in)) + ' – ' + esc(fmtTime(x.clock_out)) + ' · ' + num(hrsOf(x.clock_in, x.clock_out, x.breaks)) + ' h</li>').join('') + '</ul></div>' : '');
-
-      clockTimer = setInterval(() => {
-        const c = document.getElementById('clk');
-        if (c) c.textContent = fmtLiveClock();
-        else { clearInterval(clockTimer); clockTimer = null; }
-      }, 1000);
-
+      clockTimer = setInterval(() => { const c = document.getElementById('clk'); if (c) c.textContent = fmtLiveClock(); else { clearInterval(clockTimer); clockTimer = null; } }, 1000);
       if ($('#in')) $('#in').onclick = async () => {
         if (DEMO) { DEMO.punches.push({ id: 'p' + Date.now(), profile_id: ME.id, profiles: ME, date: t, clock_in: nowHHMM(), clock_out: null, breaks: [], status: 'pending' }); toast('Clocked in.'); render(); return; }
         const { error } = await sb.from('punches').insert({ profile_id: ME.id, date: t, clock_in: nowHHMM(), status: 'pending' });
@@ -510,11 +433,9 @@ VIEWS.timesheets = {
     (async () => {
       const list = DEMO ? DEMO.punches.filter(p => p.date >= days[0] && p.date <= days[6]) : ((await sb.from('punches').select('*, profiles(first_name,last_name)').gte('date', days[0]).lte('date', days[6]).order('date')).data || []);
       const total = list.reduce((n, p) => n + (p.clock_out ? hrsOf(p.clock_in, p.clock_out, p.breaks) : 0), 0);
-      el.innerHTML = '<div class="spread"><h2>Timesheets</h2><div class="row"><button class="btn btn-sm" id="prev">←</button><strong>' + esc(fmtDate(days[0])) + ' – ' + esc(fmtDate(days[6])) + '</strong><button class="btn btn-sm" id="next">→</button><button class="btn btn-sm btn-primary" id="all">Approve all</button></div></div>' +
-        '<div class="tablewrap"><table><thead><tr><th>Employee</th><th>Date</th><th>In</th><th>Out</th><th>Hours</th><th>Status</th><th></th></tr></thead><tbody>' +
+      el.innerHTML = '<div class="spread"><h2>Timesheets</h2><div class="row"><button class="btn btn-sm" id="prev">←</button><strong>' + esc(fmtDate(days[0])) + ' – ' + esc(fmtDate(days[6])) + '</strong><button class="btn btn-sm" id="next">→</button><button class="btn btn-sm btn-primary" id="all">Approve all</button></div></div><div class="tablewrap"><table><thead><tr><th>Employee</th><th>Date</th><th>In</th><th>Out</th><th>Hours</th><th>Status</th><th></th></tr></thead><tbody>' +
         (list.map(p => '<tr><td>' + esc(fullName(p.profiles)) + '</td><td>' + esc(fmtDate(p.date)) + '</td><td>' + esc(fmtTime(p.clock_in)) + '</td><td>' + (p.clock_out ? esc(fmtTime(p.clock_out)) : '—') + '</td><td>' + (p.clock_out ? num(hrsOf(p.clock_in, p.clock_out, p.breaks)) : '—') + '</td><td><span class="pill ' + p.status + '">' + esc(p.status) + '</span></td><td><button class="btn btn-sm" data-ap="' + p.id + '">' + (p.status === 'approved' ? 'Undo' : 'Approve') + '</button></td></tr>').join('') || '<tr><td colspan="7" class="empty">Nothing this week.</td></tr>') +
         '</tbody></table></div><p class="muted" style="margin-top:.5rem">Total ' + num(total) + ' hours.</p>';
-
       $('#prev').onclick = () => { history.replaceState(null, '', '#/timesheets/' + addDays(anchor, -7)); render(); };
       $('#next').onclick = () => { history.replaceState(null, '', '#/timesheets/' + addDays(anchor, 7)); render(); };
       $('#all').onclick = async () => {
@@ -544,11 +465,9 @@ VIEWS.timeoff = {
       el.innerHTML = '<div class="spread"><h2>Time off</h2><button class="btn btn-primary" id="req">Request time off</button></div><h3>My requests</h3>' +
         (((mine || []).length) ? '<ul class="list">' + mine.map(r => '<li>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + ' <span class="pill ' + r.status + '">' + esc(r.status) + '</span></li>').join('') + '</ul>' : '<p class="muted">Nothing requested.</p>') +
         (can('timeoff') ? '<h3 style="margin-top:1.2rem">Waiting</h3>' + (((waiting || []).length) ? '<ul class="list">' + waiting.map(r => '<li><div><strong>' + esc(fullName(r.profiles)) + '</strong><br>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + '</div><div class="row"><button class="btn btn-sm" data-yes="' + r.id + '">Approve</button><button class="btn btn-sm" data-no="' + r.id + '">Deny</button></div></li>').join('') + '</ul>' : '<p class="muted">None.</p>') : '');
-
       $('#req').onclick = () => modal('Request time off',
         '<div class="row"><div class="field" style="flex:1"><label>From</label><input id="r1" type="date"></div><div class="field" style="flex:1"><label>To</label><input id="r2" type="date"></div></div>' +
-        '<div class="field"><label>Type</label><select id="r3"><option>Vacation</option><option>Personal</option><option>Sick</option><option>Unpaid</option></select></div>' +
-        '<button class="btn btn-primary" id="r4">Send request</button>',
+        '<div class="field"><label>Type</label><select id="r3"><option>Vacation</option><option>Personal</option><option>Sick</option><option>Unpaid</option></select></div><button class="btn btn-primary" id="r4">Send request</button>',
         (root, close) => {
           $('#r4').onclick = async () => {
             if (!$('#r1').value || !$('#r2').value) return toast('Pick both dates.', 'warn');
@@ -574,13 +493,10 @@ VIEWS.announce = {
   render(el) {
     (async () => {
       const data = DEMO ? DEMO.announcements : (await sb.from('announcements').select('*').order('created_at', { ascending: false })).data;
-      el.innerHTML = '<h2>Announcements</h2>' +
-        (can('announce') ? '<div class="card"><textarea id="txt" placeholder="Message the whole team"></textarea><button class="btn btn-primary" id="post" style="margin-top:.5rem">Post to everyone</button></div>' : '') +
+      el.innerHTML = '<h2>Announcements</h2>' + (can('announce') ? '<div class="card"><textarea id="txt" placeholder="Message the whole team"></textarea><button class="btn btn-primary" id="post" style="margin-top:.5rem">Post to everyone</button></div>' : '') +
         (((data || []).length) ? '<ul class="list" style="margin-top:1rem">' + data.map(a => '<li><div>' + esc(a.body) + '<br><small class="muted">' + esc(a.by_name || '') + '</small></div></li>').join('') + '</ul>' : '<p class="muted">Nothing posted.</p>');
-
       if ($('#post')) $('#post').onclick = async () => {
-        const v = $('#txt').value.trim();
-        if (!v) return;
+        const v = $('#txt').value.trim(); if (!v) return;
         if (DEMO) { DEMO.announcements.unshift({ id: 'a' + Date.now(), body: v, by_name: fullName(ME), created_at: new Date().toISOString() }); render(); return; }
         const { error } = await sb.from('announcements').insert({ body: v, by_name: fullName(ME) });
         if (error) return toast(error.message, 'bad');
@@ -597,12 +513,10 @@ VIEWS.settings = {
       '<div class="field"><label>Logo</label><img src="' + esc(logo()) + '" style="width:88px;border-radius:12px;margin-bottom:.5rem"><input id="s2" type="file" accept="image/*"></div>' +
       '<div class="row"><div class="field" style="flex:1"><label>Week starts</label><select id="s3">' + ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => '<option value="' + i + '"' + (BIZ.week_start === i ? ' selected' : '') + '>' + d + '</option>').join('') + '</select></div>' +
       '<div class="field" style="flex:1"><label>Clock format</label><select id="s4"><option value="12"' + (BIZ.time_format === '12' ? ' selected' : '') + '>1:32 PM</option><option value="24"' + (BIZ.time_format === '24' ? ' selected' : '') + '>13:32</option></select></div></div>' +
-      '<div class="row"><div class="field" style="flex:1"><label>Daily overtime after (h)</label><input id="s5" type="number" step="0.5" value="' + BIZ.ot_daily + '"></div>' +
-      '<div class="field" style="flex:1"><label>Double time after (h)</label><input id="s6" type="number" step="0.5" value="' + BIZ.ot_double + '"></div></div>' +
+      '<div class="row"><div class="field" style="flex:1"><label>Daily overtime after (h)</label><input id="s5" type="number" step="0.5" value="' + BIZ.ot_daily + '"></div><div class="field" style="flex:1"><label>Double time after (h)</label><input id="s6" type="number" step="0.5" value="' + BIZ.ot_double + '"></div></div>' +
       '<button class="btn btn-primary" id="save">Save settings</button></div>' +
       '<div class="card" style="margin-top:1rem"><h3>Backup</h3><p class="muted">Your data lives in the cloud now. Download a copy any time.</p><button class="btn" id="dl">Download JSON</button></div>' +
       '<div class="card" style="margin-top:1rem"><h3>Danger zone</h3><button class="btn btn-danger" id="erase">Erase all business data</button></div>';
-
     $('#save').onclick = async () => {
       const updates = { name: $('#s1').value.trim() || 'My Business', week_start: Number($('#s3').value), time_format: $('#s4').value, ot_daily: Number($('#s5').value) || 8, ot_double: Number($('#s6').value) || 12 };
       if (DEMO) { Object.assign(BIZ, updates); toast('Saved in demo.'); render(); return; }
@@ -645,9 +559,7 @@ VIEWS.settings = {
 
 VIEWS.me = {
   render(el) {
-    el.innerHTML = '<h2>My account</h2><div class="card">' + avatar(ME) +
-      '<p style="margin-top:.6rem"><strong>' + esc(fullName(ME)) + '</strong><br><span class="muted">' + esc(ME.email) + ' · ' + esc(ME.role) + '</span></p>' +
-      '<div class="row"><button class="btn" id="theme">Toggle dark mode</button><button class="btn" id="out">' + (DEMO ? 'Exit demo' : 'Sign out') + '</button></div></div>';
+    el.innerHTML = '<h2>My account</h2><div class="card">' + avatar(ME) + '<p style="margin-top:.6rem"><strong>' + esc(fullName(ME)) + '</strong><br><span class="muted">' + esc(ME.email) + ' · ' + esc(ME.role) + '</span></p><div class="row"><button class="btn" id="theme">Toggle dark mode</button><button class="btn" id="out">' + (DEMO ? 'Exit demo' : 'Sign out') + '</button></div></div>';
     $('#theme').onclick = () => {
       const dark = document.documentElement.getAttribute('data-theme') === 'dark';
       document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
@@ -657,7 +569,6 @@ VIEWS.me = {
   }
 };
 
-/* ---------- shell ---------- */
 const NAV = [
   ['dashboard', 'Dashboard', '▦'], ['schedule', 'Schedule', '▤'], ['employees', 'Employees', '☰'],
   ['timeclock', 'Time clock', '◷'], ['timesheets', 'Timesheets', '▥'], ['timeoff', 'Time off', '✈'],
@@ -673,12 +584,7 @@ function render() {
     '<div class="main"><div class="topbar"><button class="icon-btn hamburger" id="hbg">☰</button><div class="bizname">' + esc(BIZ ? BIZ.name : '') + '</div><div style="margin-left:auto">' + avatar(ME) + '</div></div>' +
     '<div class="content" id="content"></div></div></div>';
   $('#hbg').onclick = () => $('#sb').classList.toggle('open');
-  $$('.navlink', $('#sb')).forEach(a => a.onclick = e => {
-    e.preventDefault();
-    $('#sb').classList.remove('open');
-    history.replaceState(null, '', a.getAttribute('href'));
-    render();
-  });
+  $$('.navlink', $('#sb')).forEach(a => a.onclick = e => { e.preventDefault(); $('#sb').classList.remove('open'); history.replaceState(null, '', a.getAttribute('href')); render(); });
   const el = $('#content');
   if (DEMO) {
     el.innerHTML = '<div class="banner warn" style="display:flex;justify-content:space-between;align-items:center;gap:1rem"><span><strong>Demo Mode:</strong> You are viewing a sample business (Bluebird Cafe).</span><button class="btn btn-sm" id="exitDemoBtn">Exit Demo</button></div>';
@@ -693,7 +599,10 @@ function render() {
   view.render(holder);
 }
 
-/* ---------- boot ---------- */
 sb.auth.onAuthStateChange(evt => {
   if (DEMO) return;
-  if (evt
+  if (evt === 'PASSWORD_RECOVERY') renderReset();
+  if (evt === 'SIGNED_OUT') { ME = BIZ = null; render(); }
+});
+window.addEventListener('hashchange', () => render());
+(async () => { const ok = await loadContext(); if (ok) render(); })();
