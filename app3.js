@@ -2,18 +2,18 @@
 window.__suBooted = true;
 const sb = window.supabase.createClient(window.SUPA_URL, window.SUPA_ANON, { auth: { persistSession: true, autoRefreshToken: true } });
 const qs = (s, r = document) => r.querySelector(s);
-const qsa = (s, r = document) => [...r.querySelectorAll(s)];
+const qsa = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
 const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const todayISO = () => iso(new Date());
 const nowHHMM = () => pad(new Date().getHours()) + ':' + pad(new Date().getMinutes());
-const parseISO = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+const parseISO = s => { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
 const addDays = (s, n) => { const d = parseISO(s); d.setDate(d.getDate() + n); return iso(d); };
 const fmtDate = s => s ? parseISO(s).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : '—';
 const fmtLong = s => s ? parseISO(s).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : '—';
 const startOfWeek = (s, ws) => { const d = parseISO(s); d.setDate(d.getDate() - ((d.getDay() - (ws || 0) + 7) % 7)); return iso(d); };
-const toMin = t => { const [a, b] = String(t || '0:0').split(':').map(Number); return (a || 0) * 60 + (b || 0); };
+const toMin = t => { const p = String(t || '0:0').split(':').map(Number); return (p[0] || 0) * 60 + (p[1] || 0); };
 const spanMin = (a, b) => { let m = toMin(b) - toMin(a); if (m < 0) m += 1440; return m; };
 const breakMin = breaks => (breaks || []).reduce((acc, br) => (br && br.in && br.out) ? acc + spanMin(br.in, br.out) : acc, 0);
 const hrsOf = (a, b, breaks) => Math.max(0, spanMin(a, b) - breakMin(breaks)) / 60;
@@ -262,7 +262,7 @@ VIEWS.schedule = {
   guard: () => can('schedule'),
   render(el) {
     const anchor = startOfWeek(route()[1] || todayISO(), BIZ.week_start);
-    const days = [...Array(7)].map((_, i) => addDays(anchor, i));
+    const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(anchor, i));
     (async () => {
       let all = DEMO ? DEMO.shifts.filter(s => s.date >= days[0] && s.date <= days[6]) : ((await sb.from('shifts').select('*').gte('date', days[0]).lte('date', days[6])).data || []);
       const drafts = all.filter(s => s.status === 'draft').length;
@@ -281,8 +281,8 @@ VIEWS.schedule = {
       qs('#today').onclick = () => go(startOfWeek(todayISO(), BIZ.week_start));
       qs('#copy').onclick = async () => {
         if (!all.length) return toast('This week is empty.', 'warn');
-        if (DEMO) { all.forEach((s, idx) => DEMO.shifts.push({ ...s, id: 's' + Date.now() + idx, date: addDays(s.date, 7), status: 'draft' })); toast('Copied to next week.'); go(addDays(anchor, 7)); return; }
-        const { error } = await sb.from('shifts').insert(all.map(s => ({ ...s, id: undefined, date: addDays(s.date, 7), status: 'draft' })));
+        if (DEMO) { all.forEach((s, idx) => DEMO.shifts.push(Object.assign({}, s, { id: 's' + Date.now() + idx, date: addDays(s.date, 7), status: 'draft' }))); toast('Copied to next week.'); go(addDays(anchor, 7)); return; }
+        const { error } = await sb.from('shifts').insert(all.map(s => Object.assign({}, s, { id: undefined, date: addDays(s.date, 7), status: 'draft' })));
         if (error) return toast(error.message, 'bad');
         toast('Copied to next week.'); go(addDays(anchor, 7));
       };
@@ -321,7 +321,7 @@ VIEWS.schedule = {
             qs('#f-save').onclick = async () => {
               const rec = { profile_id: qs('#f-emp').value || null, date: qs('#f-date').value, start_time: qs('#f-start').value, end_time: qs('#f-end').value, note: qs('#f-note').value.trim(), status: s ? s.status : 'draft' };
               if (!rec.date || !rec.start_time || !rec.end_time) return toast('Date and times required.', 'warn');
-              if (DEMO) { if (s) Object.assign(s, rec); else DEMO.shifts.push({ id: 's' + Date.now(), ...rec }); close(); toast('Saved.'); render(); return; }
+              if (DEMO) { if (s) Object.assign(s, rec); else DEMO.shifts.push(Object.assign({ id: 's' + Date.now() }, rec)); close(); toast('Saved.'); render(); return; }
               const { error } = s ? await sb.from('shifts').update(rec).eq('id', s.id) : await sb.from('shifts').insert(rec);
               if (error) return toast(error.message, 'bad');
               close(); toast('Saved.'); render();
@@ -458,7 +458,7 @@ VIEWS.timesheets = {
   guard: () => can('timesheets'),
   render(el) {
     const anchor = startOfWeek(route()[1] || todayISO(), BIZ.week_start);
-    const days = [...Array(7)].map((_, i) => addDays(anchor, i));
+    const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(anchor, i));
     (async () => {
       const list = DEMO ? DEMO.punches.filter(p => p.date >= days[0] && p.date <= days[6]) : ((await sb.from('punches').select('*, profiles(first_name,last_name)').gte('date', days[0]).lte('date', days[6]).order('date')).data || []);
       const total = list.reduce((n, p) => n + (p.clock_out ? hrsOf(p.clock_in, p.clock_out, p.breaks) : 0), 0);
@@ -490,7 +490,7 @@ VIEWS.payroll = {
   guard: () => can('payrates') || can('timesheets'),
   render(el) {
     const anchor = startOfWeek(route()[1] || todayISO(), BIZ.week_start);
-    const days = [...Array(7)].map((_, i) => addDays(anchor, i));
+    const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(anchor, i));
     (async () => {
       const list = DEMO ? DEMO.punches.filter(p => p.date >= days[0] && p.date <= days[6] && p.clock_out) : ((await sb.from('punches').select('*').gte('date', days[0]).lte('date', days[6]).not('clock_out', 'is', null)).data || []);
       const ot1 = Number(BIZ.ot_daily) || 8;
@@ -507,7 +507,7 @@ VIEWS.payroll = {
         });
         const rate = Number(emp.rate) || 0;
         const gross = (reg * rate) + (ot * rate * 1.5) + (dbl * rate * 2);
-        return { emp, reg, ot, dbl, totalHrs: reg + ot + dbl, rate, gross };
+        return { emp: emp, reg: reg, ot: ot, dbl: dbl, totalHrs: reg + ot + dbl, rate: rate, gross: gross };
       });
       const grandTotal = rows.reduce((sum, r) => sum + r.gross, 0);
       el.innerHTML = '<div class="spread"><h2>Payroll summary</h2><div class="row"><button class="btn btn-sm" id="prev">←</button><strong>' + esc(fmtDate(days[0])) + ' – ' + esc(fmtDate(days[6])) + '</strong><button class="btn btn-sm" id="next">→</button><button class="btn btn-sm btn-primary" id="csv">Export CSV</button></div></div>' +
@@ -596,7 +596,7 @@ VIEWS.hiring = {
               if (!rec.full_name || !rec.email) return toast('Name and email required.', 'warn');
               if (DEMO) {
                 if (c) Object.assign(c, rec);
-                else DEMO.applicants.unshift({ id: 'ap' + Date.now(), ...rec });
+                else DEMO.applicants.unshift(Object.assign({ id: 'ap' + Date.now() }, rec));
                 close(); toast('Saved in demo.'); render(); return;
               }
               const { error } = c ? await sb.from('applicants').update(rec).eq('id', c.id) : await sb.from('applicants').insert(rec);
@@ -622,4 +622,4 @@ VIEWS.timeoff = {
       const waiting = can('timeoff') ? (DEMO ? DEMO.time_off.filter(r => r.status === 'pending') : (await sb.from('time_off').select('*, profiles(first_name,last_name)').eq('status', 'pending')).data) : [];
       el.innerHTML = '<div class="spread"><h2>Time off</h2><button class="btn btn-primary" id="req">Request time off</button></div><h3>My requests</h3>' +
         (((mine || []).length) ? '<ul class="list">' + mine.map(r => '<li>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + ' <span class="pill ' + r.status + '">' + esc(r.status) + '</span></li>').join('') + '</ul>' : '<p class="muted">Nothing requested.</p>') +
-        (can('timeoff') ? '<h3 style="margin-top:1.2rem">Waiting</h3>' + (((waiting || []).length) ? '<ul class="list">' + waiting.map(r => '<li><div><strong>' + esc(fullName(r.profiles)) + '</strong><br>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + '</div><div class="row"><button class="btn btn-sm" data-yes="' + r.id + '">
+        (can('timeoff') ? '<h3 style="margin-top:1.2rem">Waiting</h3>' + (((waiting || []).length) ? '<ul class="list">' + waiting.map(r => '<li><div><strong>' + esc(fullName(
