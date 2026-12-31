@@ -72,7 +72,7 @@ function startDemo() {
   BIZ = { id: 'demo-biz', name: 'Bluebird Cafe (Live Demo)', week_start: 0, time_format: '12', ot_daily: 8, ot_double: 12, employee_limit: 25, sub_status: 'active', plan: 'pro', auto_lock: 60 };
   TEAM = [
     ME,
-    { id: 'demo-2', business_id: 'demo-biz', first_name: 'Maya', last_name: 'Chen', email: 'maya@bluebirdcafe.demo', role: 'manager', rate: 23.5, active: true, perms: { schedule: true, timesheets: true, timeoff: true } },
+    { id: 'demo-2', business_id: 'demo-biz', first_name: 'Maya', last_name: 'Chen', email: 'maya@bluebirdcafe.demo', role: 'manager', rate: 23.5, active: true, perms: { schedule: true, timesheets: true, timeoff: true, payrates: true, employees: true } },
     { id: 'demo-3', business_id: 'demo-biz', first_name: 'Jordan', last_name: 'Taylor', email: 'jordan@bluebirdcafe.demo', role: 'employee', rate: 18.5, active: true, perms: {} },
     { id: 'demo-4', business_id: 'demo-biz', first_name: 'Alex', last_name: 'Brooks', email: 'alex@bluebirdcafe.demo', role: 'employee', rate: 17.75, active: true, perms: {} }
   ];
@@ -92,6 +92,9 @@ function startDemo() {
     announcements: [
       { id: 'a1', body: 'Welcome to the Bluebird Cafe interactive demo! Try claiming an open shift, dragging shifts on the schedule, or clocking in.', by_name: 'Sam Rivera', created_at: new Date().toISOString() },
       { id: 'a2', body: 'New espresso roast arrives Friday morning — quick 10-minute tasting at 8:30 AM.', by_name: 'Maya Chen', created_at: new Date().toISOString() }
+    ],
+    applicants: [
+      { id: 'ap1', full_name: 'Taylor Kim', email: 'taylor.kim@example.com', phone: '(555) 234-8891', role_applied: 'Barista', interview_at: addDays(t, 1) + ' 10:30 AM', status: 'Interview Scheduled', notes: '2 years specialty coffee experience, open weekend availability.' }
     ]
   };
   if (window.SL && window.SL.set) window.SL.set(BIZ, ME);
@@ -359,9 +362,21 @@ VIEWS.employees = {
           (x ? '' : '<div class="field"><label>Email (their login)</label><input id="f3" type="email"></div>') +
           '<div class="row"><div class="field" style="flex:1"><label>Pay rate</label><input id="f4" type="number" step="0.01" value="' + (x ? x.rate : '') + '"></div><div class="field" style="flex:1"><label>Role</label><select id="f5"><option value="employee"' + (x && x.role === 'employee' ? ' selected' : '') + '>Employee</option><option value="manager"' + (x && x.role === 'manager' ? ' selected' : '') + '>Manager</option></select></div></div>' +
           '<fieldset><legend>Manager permissions</legend>' + PERMS.map(p => '<label class="check"><input type="checkbox" data-perm="' + p + '"' + (x && x.perms && x.perms[p] ? ' checked' : '') + '> ' + p + '</label>').join('') + '</fieldset>' +
-          (x ? '<div class="field"><label>Active</label><select id="f7"><option value="true"' + (x.active ? ' selected' : '') + '>Active</option><option value="false"' + (!x.active ? ' selected' : '') + '>Deactivated</option></select></div>' : '') +
-          '<div class="row"><button class="btn btn-primary" id="save">Save</button></div>',
+          (x ? '<div class="field"><label>Status (Deactivate keeps records; Delete removes completely)</label><select id="f7"><option value="true"' + (x.active ? ' selected' : '') + '>Active</option><option value="false"' + (!x.active ? ' selected' : '') + '>Deactivated</option></select></div>' : '') +
+          '<div class="row"><button class="btn btn-primary" id="save">Save</button>' + (x && x.role !== 'owner' ? '<button class="btn btn-danger" id="delEmp" style="margin-left:auto">Delete employee</button>' : '') + '</div>',
           (root, close) => {
+            if (x && $('#delEmp')) {
+              $('#delEmp').onclick = async () => {
+                if (!confirm('Permanently delete ' + fullName(x) + ' and remove their login? (Tip: choose Deactivated instead if you want to keep their past hours.)')) return;
+                if (DEMO) {
+                  TEAM = TEAM.filter(v => v.id !== x.id);
+                  close(); toast('Employee deleted in demo.'); render(); return;
+                }
+                const { error } = await sb.rpc('delete_team_member', { p_user_id: x.id });
+                if (error) return toast(error.message, 'bad');
+                close(); toast('Employee deleted.'); await loadContext(); render();
+              };
+            }
             $('#save').onclick = async () => {
               const perms = {};
               $$('[data-perm]', root).forEach(c => { if (c.checked) perms[c.dataset.perm] = true; });
@@ -471,157 +486,98 @@ VIEWS.timesheets = {
   }
 };
 
-VIEWS.timeoff = {
+VIEWS.payroll = {
+  guard: () => can('payrates') || can('timesheets'),
   render(el) {
+    const anchor = startOfWeek(route()[1] || todayISO(), BIZ.week_start);
+    const days = [...Array(7)].map((_, i) => addDays(anchor, i));
     (async () => {
-      const mine = DEMO ? DEMO.time_off.filter(r => r.profile_id === ME.id) : (await sb.from('time_off').select('*').eq('profile_id', ME.id).order('from_date', { ascending: false })).data;
-      const waiting = can('timeoff') ? (DEMO ? DEMO.time_off.filter(r => r.status === 'pending') : (await sb.from('time_off').select('*, profiles(first_name,last_name)').eq('status', 'pending')).data) : [];
-      el.innerHTML = '<div class="spread"><h2>Time off</h2><button class="btn btn-primary" id="req">Request time off</button></div><h3>My requests</h3>' +
-        (((mine || []).length) ? '<ul class="list">' + mine.map(r => '<li>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + ' <span class="pill ' + r.status + '">' + esc(r.status) + '</span></li>').join('') + '</ul>' : '<p class="muted">Nothing requested.</p>') +
-        (can('timeoff') ? '<h3 style="margin-top:1.2rem">Waiting</h3>' + (((waiting || []).length) ? '<ul class="list">' + waiting.map(r => '<li><div><strong>' + esc(fullName(r.profiles)) + '</strong><br>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + '</div><div class="row"><button class="btn btn-sm" data-yes="' + r.id + '">Approve</button><button class="btn btn-sm" data-no="' + r.id + '">Deny</button></div></li>').join('') + '</ul>' : '<p class="muted">None.</p>') : '');
-      $('#req').onclick = () => modal('Request time off',
-        '<div class="row"><div class="field" style="flex:1"><label>From</label><input id="r1" type="date"></div><div class="field" style="flex:1"><label>To</label><input id="r2" type="date"></div></div>' +
-        '<div class="field"><label>Type</label><select id="r3"><option>Vacation</option><option>Personal</option><option>Sick</option><option>Unpaid</option></select></div><button class="btn btn-primary" id="r4">Send request</button>',
-        (root, close) => {
-          $('#r4').onclick = async () => {
-            if (!$('#r1').value || !$('#r2').value) return toast('Pick both dates.', 'warn');
-            if (DEMO) { DEMO.time_off.push({ id: 'to' + Date.now(), profile_id: ME.id, profiles: ME, from_date: $('#r1').value, to_date: $('#r2').value, kind: $('#r3').value, status: 'pending' }); close(); toast('Sent.'); render(); return; }
-            const { error } = await sb.from('time_off').insert({ profile_id: ME.id, from_date: $('#r1').value, to_date: $('#r2').value, kind: $('#r3').value });
-            if (error) return toast(error.message, 'bad');
-            close(); toast('Sent.'); render();
-          };
+      const list = DEMO ? DEMO.punches.filter(p => p.date >= days[0] && p.date <= days[6] && p.clock_out) : ((await sb.from('punches').select('*').gte('date', days[0]).lte('date', days[6]).not('clock_out', 'is', null)).data || []);
+      const ot1 = Number(BIZ.ot_daily) || 8;
+      const ot2 = Number(BIZ.ot_double) || 12;
+      const rows = TEAM.map(emp => {
+        const mine = list.filter(p => p.profile_id === emp.id);
+        let reg = 0, ot = 0, dbl = 0;
+        mine.forEach(p => {
+          const h = hrsOf(p.clock_in, p.clock_out, p.breaks);
+          const dHrs = Math.max(0, h - ot2);
+          const oHrs = Math.max(0, Math.min(h, ot2) - ot1);
+          const rHrs = Math.min(h, ot1);
+          reg += rHrs; ot += oHrs; dbl += dHrs;
         });
-      const set = async (id, s) => {
-        if (DEMO) { const item = DEMO.time_off.find(x => x.id === id); if (item) item.status = s; toast('Request ' + s + '.'); render(); return; }
-        const { error } = await sb.from('time_off').update({ status: s }).eq('id', id);
-        if (error) return toast(error.message, 'bad');
-        toast('Request ' + s + '.'); render();
+        const rate = Number(emp.rate) || 0;
+        const gross = (reg * rate) + (ot * rate * 1.5) + (dbl * rate * 2);
+        return { emp, reg, ot, dbl, totalHrs: reg + ot + dbl, rate, gross };
+      });
+      const grandTotal = rows.reduce((sum, r) => sum + r.gross, 0);
+      el.innerHTML = '<div class="spread"><h2>Payroll summary</h2><div class="row"><button class="btn btn-sm" id="prev">←</button><strong>' + esc(fmtDate(days[0])) + ' – ' + esc(fmtDate(days[6])) + '</strong><button class="btn btn-sm" id="next">→</button><button class="btn btn-sm btn-primary" id="csv">Export CSV</button></div></div>' +
+        '<p class="muted">Estimated gross pay calculated from completed punches (' + ot1 + 'h daily OT at 1.5x, ' + ot2 + 'h double-time at 2x).</p>' +
+        '<div class="tablewrap"><table><thead><tr><th>Employee</th><th>Rate</th><th>Reg (h)</th><th>OT (h)</th><th>Double (h)</th><th>Total (h)</th><th>Est. Gross</th></tr></thead><tbody>' +
+        rows.map(r => '<tr><td>' + avatar(r.emp) + ' ' + esc(fullName(r.emp)) + '</td><td>' + esc(money(r.rate)) + '</td><td>' + num(r.reg) + '</td><td>' + num(r.ot) + '</td><td>' + num(r.dbl) + '</td><td>' + num(r.totalHrs) + '</td><td><strong>' + esc(money(r.gross)) + '</strong></td></tr>').join('') +
+        '</tbody></table></div><p style="margin-top:.75rem;font-size:1.05rem"><strong>Total Estimated Payroll: ' + esc(money(grandTotal)) + ' USD</strong></p>';
+
+      $('#prev').onclick = () => { history.replaceState(null, '', '#/payroll/' + addDays(anchor, -7)); render(); };
+      $('#next').onclick = () => { history.replaceState(null, '', '#/payroll/' + addDays(anchor, 7)); render(); };
+      $('#csv').onclick = () => {
+        const lines = [['Employee', 'Email', 'Hourly Rate', 'Regular Hours', 'Overtime Hours', 'Double Time Hours', 'Total Hours', 'Estimated Gross Pay']];
+        rows.forEach(r => lines.push([fullName(r.emp), r.emp.email, r.rate.toFixed(2), r.reg.toFixed(2), r.ot.toFixed(2), r.dbl.toFixed(2), r.totalHrs.toFixed(2), r.gross.toFixed(2)]));
+        const csv = lines.map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        a.download = 'payroll-' + days[0] + '-to-' + days[6] + '.csv';
+        a.click();
       };
-      $$('[data-yes]', el).forEach(b => b.onclick = () => set(b.dataset.yes, 'approved'));
-      $$('[data-no]', el).forEach(b => b.onclick = () => set(b.dataset.no, 'denied'));
     })();
   }
 };
 
-VIEWS.announce = {
+VIEWS.hiring = {
+  guard: () => can('employees'),
   render(el) {
     (async () => {
-      const data = DEMO ? DEMO.announcements : (await sb.from('announcements').select('*').order('created_at', { ascending: false })).data;
-      el.innerHTML = '<h2>Announcements</h2>' + (can('announce') ? '<div class="card"><textarea id="txt" placeholder="Message the whole team"></textarea><button class="btn btn-primary" id="post" style="margin-top:.5rem">Post to everyone</button></div>' : '') +
-        (((data || []).length) ? '<ul class="list" style="margin-top:1rem">' + data.map(a => '<li><div>' + esc(a.body) + '<br><small class="muted">' + esc(a.by_name || '') + '</small></div></li>').join('') + '</ul>' : '<p class="muted">Nothing posted.</p>');
-      if ($('#post')) $('#post').onclick = async () => {
-        const v = $('#txt').value.trim(); if (!v) return;
-        if (DEMO) { DEMO.announcements.unshift({ id: 'a' + Date.now(), body: v, by_name: fullName(ME), created_at: new Date().toISOString() }); render(); return; }
-        const { error } = await sb.from('announcements').insert({ body: v, by_name: fullName(ME) });
+      const list = DEMO ? DEMO.applicants : ((await sb.from('applicants').select('*').order('created_at', { ascending: false })).data || []);
+      el.innerHTML = '<div class="spread"><h2>Hiring &amp; Interviews</h2><button class="btn btn-primary" id="addCand">Add candidate</button></div>' +
+        '<p class="muted">Track applicants, schedule job interviews, and convert hired candidates into team members in one click.</p>' +
+        '<div class="tablewrap"><table><thead><tr><th>Candidate</th><th>Position</th><th>Interview</th><th>Status</th><th>Notes</th><th></th></tr></thead><tbody>' +
+        (list.map(c => '<tr><td><strong>' + esc(c.full_name) + '</strong><br><small class="muted">' + esc(c.email) + (c.phone ? ' · ' + esc(c.phone) : '') + '</small></td><td>' + esc(c.role_applied) + '</td><td>' + esc(c.interview_at || 'Not set') + '</td><td><span class="pill ' + (c.status === 'Hired' ? 'approved' : 'pending') + '">' + esc(c.status) + '</span></td><td><small>' + esc(c.notes || '—') + '</small></td><td class="row"><button class="btn btn-sm" data-editc="' + c.id + '">Edit</button><button class="btn btn-sm btn-primary" data-hire="' + c.id + '">Hire</button></td></tr>').join('') || '<tr><td colspan="6" class="empty">No candidates yet. Click "Add candidate" to log an applicant or interview.</td></tr>') +
+        '</tbody></table></div>';
+
+      $('#addCand').onclick = () => candModal(null);
+      $$('[data-editc]', el).forEach(b => b.onclick = () => candModal(list.find(x => x.id === b.dataset.editc)));
+      $$('[data-hire]', el).forEach(b => b.onclick = async () => {
+        const c = list.find(x => x.id === b.dataset.hire);
+        if (!c) return;
+        const parts = c.full_name.trim().split(' ');
+        const first = parts[0], last = parts.slice(1).join(' ');
+        if (DEMO) {
+          c.status = 'Hired';
+          TEAM.push({ id: 'demo-' + Date.now(), business_id: 'demo-biz', first_name: first, last_name: last, email: c.email, role: 'employee', rate: 18, active: true, perms: {} });
+          toast(c.full_name + ' hired in demo!'); render(); return;
+        }
+        const { data: tempPw, error } = await sb.rpc('add_team_member', {
+          p_email: c.email.trim().toLowerCase(),
+          p_first_name: first,
+          p_last_name: last,
+          p_role: 'employee',
+          p_rate: 0,
+          p_perms: {}
+        });
         if (error) return toast(error.message, 'bad');
+        await sb.from('applicants').update({ status: 'Hired' }).eq('id', c.id);
+        await loadContext();
         render();
-      };
-    })();
-  }
-};
+        modal('Candidate Hired!',
+          '<p><strong>' + esc(c.full_name) + '</strong> has been added to your Employees list!</p>' +
+          '<div class="card" style="margin:.75rem 0"><p style="margin:0"><strong>Email:</strong> ' + esc(c.email) + '<br><strong>Temporary Password:</strong> <code>' + esc(tempPw) + '</code></p></div>' +
+          '<button class="btn btn-primary" id="doneHire">Done</button>',
+          (r, cl) => { $('#doneHire').onclick = cl; }
+        );
+      });
 
-VIEWS.settings = {
-  guard: () => can('settings'),
-  render(el) {
-    el.innerHTML = '<h2>Settings</h2><div class="card"><div class="field"><label>Business name</label><input id="s1" value="' + esc(BIZ.name) + '"></div>' +
-      '<div class="field"><label>Logo</label><img src="' + esc(logo()) + '" style="width:88px;border-radius:12px;margin-bottom:.5rem"><input id="s2" type="file" accept="image/*"></div>' +
-      '<div class="row"><div class="field" style="flex:1"><label>Week starts</label><select id="s3">' + ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((d, i) => '<option value="' + i + '"' + (BIZ.week_start === i ? ' selected' : '') + '>' + d + '</option>').join('') + '</select></div>' +
-      '<div class="field" style="flex:1"><label>Clock format</label><select id="s4"><option value="12"' + (BIZ.time_format === '12' ? ' selected' : '') + '>1:32 PM</option><option value="24"' + (BIZ.time_format === '24' ? ' selected' : '') + '>13:32</option></select></div></div>' +
-      '<div class="row"><div class="field" style="flex:1"><label>Daily overtime after (h)</label><input id="s5" type="number" step="0.5" value="' + BIZ.ot_daily + '"></div><div class="field" style="flex:1"><label>Double time after (h)</label><input id="s6" type="number" step="0.5" value="' + BIZ.ot_double + '"></div></div>' +
-      '<button class="btn btn-primary" id="save">Save settings</button></div>' +
-      '<div class="card" style="margin-top:1rem"><h3>Backup</h3><p class="muted">Your data lives in the cloud now. Download a copy any time.</p><button class="btn" id="dl">Download JSON</button></div>' +
-      '<div class="card" style="margin-top:1rem"><h3>Danger zone</h3><button class="btn btn-danger" id="erase">Erase all business data</button></div>';
-    $('#save').onclick = async () => {
-      const updates = { name: $('#s1').value.trim() || 'My Business', week_start: Number($('#s3').value), time_format: $('#s4').value, ot_daily: Number($('#s5').value) || 8, ot_double: Number($('#s6').value) || 12 };
-      if (DEMO) { Object.assign(BIZ, updates); toast('Saved in demo.'); render(); return; }
-      const { error } = await sb.from('businesses').update(updates).eq('id', BIZ.id);
-      if (error) return toast(error.message, 'bad');
-      toast('Saved.'); await loadContext(); render();
-    };
-    $('#s2').onchange = async e => {
-      if (DEMO) return toast('Logo upload is disabled in demo mode.', 'warn');
-      const f = e.target.files[0]; if (!f) return;
-      const path = BIZ.id + '/' + Date.now() + '-' + f.name.replace(/[^a-z0-9.]/gi, '');
-      const { error } = await sb.storage.from('logos').upload(path, f, { upsert: true });
-      if (error) return toast(error.message, 'bad');
-      const { data } = sb.storage.from('logos').getPublicUrl(path);
-      await sb.from('businesses').update({ logo_url: data.publicUrl }).eq('id', BIZ.id);
-      toast('Logo updated.'); await loadContext(); render();
-    };
-    $('#dl').onclick = async () => {
-      const out = { business: BIZ, profiles: TEAM };
-      if (DEMO) Object.assign(out, DEMO);
-      else for (const t of ['shifts', 'punches', 'time_off', 'announcements', 'availability']) { const { data } = await sb.from(t).select('*'); out[t] = data || []; }
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }));
-      a.download = 'staff-u-lator-backup-' + todayISO() + '.json';
-      a.click();
-    };
-    $('#erase').onclick = async () => {
-      if (!confirm('Delete all shifts, hours, requests and staff? Your login stays.')) return;
-      if (DEMO) { DEMO.shifts = []; DEMO.punches = []; DEMO.time_off = []; DEMO.announcements = []; TEAM = [ME]; toast('Demo data erased.'); render(); return; }
-      await sb.from('punches').delete().eq('business_id', BIZ.id);
-      await sb.from('shifts').delete().eq('business_id', BIZ.id);
-      await sb.from('time_off').delete().eq('business_id', BIZ.id);
-      await sb.from('announcements').delete().eq('business_id', BIZ.id);
-      await sb.from('availability').delete().eq('business_id', BIZ.id);
-      await sb.from('profiles').delete().eq('business_id', BIZ.id).neq('role', 'owner');
-      toast('Erased.'); await loadContext(); render();
-    };
-  }
-};
-
-VIEWS.me = {
-  render(el) {
-    el.innerHTML = '<h2>My account</h2><div class="card">' + avatar(ME) + '<p style="margin-top:.6rem"><strong>' + esc(fullName(ME)) + '</strong><br><span class="muted">' + esc(ME.email) + ' · ' + esc(ME.role) + '</span></p><div class="row"><button class="btn" id="theme">Toggle dark mode</button><button class="btn" id="out">' + (DEMO ? 'Exit demo' : 'Sign out') + '</button></div></div>';
-    $('#theme').onclick = () => {
-      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-      document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
-      localStorage.setItem('staffulator_theme', dark ? 'light' : 'dark');
-    };
-    $('#out').onclick = async () => { if (DEMO) return exitDemo(); await sb.auth.signOut(); ME = BIZ = null; render(); };
-  }
-};
-
-const NAV = [
-  ['dashboard', 'Dashboard', '▦'], ['schedule', 'Schedule', '▤'], ['employees', 'Employees', '☰'],
-  ['timeclock', 'Time clock', '◷'], ['timesheets', 'Timesheets', '▥'], ['timeoff', 'Time off', '✈'],
-  ['announce', 'Announcements', '✉'], ['settings', 'Settings', '⚙'], ['me', 'My account', '☺']
-];
-
-function render() {
-  if (!ME) { if (!BIZ) renderAuth('login'); return; }
-  if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
-  const r = route()[0] || 'dashboard';
-  const links = NAV.map(([id, label, ic]) => '<a class="navlink' + (r === id ? ' active' : '') + '" href="#/' + id + '"><span class="ic">' + ic + '</span>' + esc(label) + '</a>').join('');
-  $('#app').innerHTML = '<div class="shell"><aside class="sidebar" id="sb"><div class="brand"><img class="mark" src="' + esc(logo()) + '" alt="">Staff-U-Lator</div>' + links + '</aside>' +
-    '<div class="main"><div class="topbar"><button class="icon-btn hamburger" id="hbg">☰</button><div class="bizname">' + esc(BIZ ? BIZ.name : '') + '</div><div style="margin-left:auto">' + avatar(ME) + '</div></div>' +
-    '<div class="content" id="content"></div></div></div>';
-  $('#hbg').onclick = () => $('#sb').classList.toggle('open');
-  $$('.navlink', $('#sb')).forEach(a => a.onclick = e => {
-    e.preventDefault();
-    $('#sb').classList.remove('open');
-    history.replaceState(null, '', a.getAttribute('href'));
-    render();
-  });
-  const el = $('#content');
-  if (DEMO) {
-    el.innerHTML = '<div class="banner warn" style="display:flex;justify-content:space-between;align-items:center;gap:1rem"><span><strong>Demo Mode:</strong> You are viewing a sample business (Bluebird Cafe).</span><button class="btn btn-sm" id="exitDemoBtn">Exit Demo</button></div>';
-    $('#exitDemoBtn').onclick = () => exitDemo();
-  } else if (!planOk() && ME.role === 'owner') {
-    el.innerHTML = '<div class="banner warn">You are on the free plan — three team members and one week of schedule. <a href="#/billing">Upgrade for unlimited</a>.</div>';
-  }
-  const view = VIEWS[r] || VIEWS.dashboard;
-  if (view.guard && !view.guard()) { el.insertAdjacentHTML('beforeend', '<p>You do not have access to that page.</p>'); return; }
-  const holder = document.createElement('div');
-  el.append(holder);
-  view.render(holder);
-}
-
-sb.auth.onAuthStateChange(evt => {
-  if (DEMO) return;
-  if (evt === 'PASSWORD_RECOVERY') renderReset();
-  if (evt === 'SIGNED_OUT') { ME = BIZ = null; render(); }
-});
-window.addEventListener('hashchange', () => render());
-(async () => { const ok = await loadContext(); if (ok) render(); })();
+      function candModal(c) {
+        modal(c ? 'Edit candidate' : 'Add candidate',
+          '<div class="row"><div class="field" style="flex:1"><label>Full name</label><input id="c1" value="' + esc(c ? c.full_name : '') + '" placeholder="Taylor Kim"></div><div class="field" style="flex:1"><label>Position</label><input id="c2" value="' + esc(c ? c.role_applied : '') + '" placeholder="Barista / Cashier"></div></div>' +
+          '<div class="row"><div class="field" style="flex:1"><label>Email</label><input id="c3" type="email" value="' + esc(c ? c.email : '') + '"></div><div class="field" style="flex:1"><label>Phone</label><input id="c4" value="' + esc(c ? c.phone : '') + '"></div></div>' +
+          '<div class="row"><div class="field" style="flex:1"><label>Interview date &amp; time</label><input id="c5" value="' + esc(c ? c.interview_at : '') + '" placeholder="Fri Jan 2 at 2:00 PM"></div>' +
+          '<div class="field" style="flex:1"><label>Status</label><select id="c6">' + ['New', 'Interview Scheduled', 'Interviewed', 'Offered', 'Hired', 'Rejected'].map(st => '<option' + (c && c.status === st ? ' selected' : '') + '>' + st + '</option>').join('') + '</select></div></div>' +
+          '<div class="field"><label>Interview
