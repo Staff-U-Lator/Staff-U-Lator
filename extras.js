@@ -257,7 +257,7 @@ div[id*="netlify-badge"]{
       '<li>Time clock with automatic break tracking</li>' +
       '<li>Open shifts and time off with a real approval trail</li>' +
       '</ul>' +
-      '<div class="hero-cta"><a class="btn btn-primary btn-lg" href="#start" id="x-start">Start free</a><a class="btn btn-lg" href="#/pricing">See pricing</a></div>' +
+      '<div class="hero-cta"><a class="btn btn-primary btn-lg" href="#start" id="x-start">Start free</a><a class="btn btn-lg" href="#/pricing" id="x-price">See pricing</a></div>' +
       '<p class="fineprint"><span class="price-tag">$19.99/month</span> after your first three staff. Cancel anytime · 14-day refund.</p>';
     const side = document.createElement('div');
     side.className = 'landing-side';
@@ -274,6 +274,14 @@ div[id*="netlify-badge"]{
         if (f) setTimeout(() => f.focus(), 350);
       };
     }
+    const pr = document.getElementById('x-price');
+    if (pr) {
+      pr.onclick = e => {
+        e.preventDefault();
+        history.replaceState(null, '', '#/pricing');
+        drawPricing();
+      };
+    }
   }
 
   function stripLimitsChip() {
@@ -284,11 +292,14 @@ div[id*="netlify-badge"]{
 
   function goBack() {
     if (ME) {
-      location.hash = '#/dashboard';
+      history.replaceState(null, '', '#/dashboard');
       if (typeof render === 'function') render();
     } else {
       history.replaceState(null, '', '#/');
-      if (typeof renderAuth === 'function') renderAuth('login');
+      if (typeof renderAuth === 'function') {
+        renderAuth('login');
+        setTimeout(syncUI, 20);
+      }
     }
   }
 
@@ -457,9 +468,17 @@ div[id*="netlify-badge"]{
     g.setAttribute('data-xnav', '1');
     g.innerHTML =
       '<div class="navgroup">Plan</div>' +
-      '<a class="navlink" href="#/billing"><span class="ic">◈</span>Billing</a>' +
-      '<a class="navlink" href="#/pricing"><span class="ic">◉</span>Pricing</a>';
+      '<a class="navlink" href="#/billing" data-xroute="billing"><span class="ic">◈</span>Billing</a>' +
+      '<a class="navlink" href="#/pricing" data-xroute="pricing"><span class="ic">◉</span>Pricing</a>';
     sbEl.append(g);
+    g.querySelectorAll('[data-xroute]').forEach(a => {
+      a.onclick = e => {
+        e.preventDefault();
+        sbEl.classList.remove('open');
+        history.replaceState(null, '', '#/' + a.dataset.xroute);
+        draw();
+      };
+    });
   }
 
   function injectLegal() {
@@ -468,25 +487,33 @@ div[id*="netlify-badge"]{
     const d = document.createElement('div');
     d.className = 'legal-links';
     d.innerHTML =
-      '<a href="#/pricing">Pricing</a>' +
-      '<a href="#/terms">Terms</a>' +
-      '<a href="#/privacy">Privacy</a>' +
-      '<a href="#/refund">Refunds</a>';
+      '<a href="#/pricing" data-xroute="pricing">Pricing</a>' +
+      '<a href="#/terms" data-xroute="terms">Terms</a>' +
+      '<a href="#/privacy" data-xroute="privacy">Privacy</a>' +
+      '<a href="#/refund" data-xroute="refund">Refunds</a>';
     f.append(d);
+    d.querySelectorAll('[data-xroute]').forEach(a => {
+      a.onclick = e => {
+        e.preventDefault();
+        history.replaceState(null, '', '#/' + a.dataset.xroute);
+        draw();
+      };
+    });
   }
 
-  new MutationObserver(() => {
+  function syncUI() {
     killBadge();
     buildLanding();
     stripLimitsChip();
     injectNav();
     injectLegal();
-  }).observe(document.body, { childList: true, subtree: true });
+  }
+
+  new MutationObserver(syncUI).observe(document.body, { childList: true, subtree: true });
 
   window.addEventListener('hashchange', draw);
-  killBadge();
-  setTimeout(() => {
-    killBadge();
-    draw();
-  }, 120);
+  syncUI();
+  setTimeout(syncUI, 100);
+  setTimeout(syncUI, 500);
+  setTimeout(draw, 120);
 })();
