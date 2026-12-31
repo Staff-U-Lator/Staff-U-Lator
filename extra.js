@@ -16,11 +16,17 @@ window.registerExtras = function (VIEWS, ctx) {
     return 'USD';
   }
 
+  function activeCurrency() {
+    const BIZ = window.__BIZ();
+    return (BIZ && BIZ.currency) ? BIZ.currency : detectCurrency();
+  }
+
   function fmtMoney(amount, currency) {
+    const cur = currency || activeCurrency();
     try {
-      return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency }).format(Number(amount) || 0);
+      return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur }).format(Number(amount) || 0);
     } catch (e) {
-      return (Number(amount) || 0).toFixed(2) + ' ' + currency;
+      return (Number(amount) || 0).toFixed(2) + ' ' + cur;
     }
   }
 
@@ -31,7 +37,7 @@ window.registerExtras = function (VIEWS, ctx) {
       const parts = route();
       const anchor = startOfWeek(parts[1] || todayISO(), BIZ.week_start);
       const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(anchor, i));
-      const cur = (BIZ && BIZ.currency) || detectCurrency();
+      const cur = activeCurrency();
       (async () => {
         const list = DEMO ? DEMO.punches.filter(p => p.date >= days[0] && p.date <= days[6] && p.clock_out) : ((await sb.from('punches').select('*').gte('date', days[0]).lte('date', days[6]).not('clock_out', 'is', null)).data || []);
         const ot1 = Number(BIZ.ot_daily) || 8, ot2 = Number(BIZ.ot_double) || 12;
@@ -129,6 +135,42 @@ window.registerExtras = function (VIEWS, ctx) {
         }
       })();
     }
+  };
+
+  const origSettingsRender = VIEWS.settings.render;
+  VIEWS.settings.render = function (el) {
+    origSettingsRender(el);
+    const BIZ = window.__BIZ(), DEMO = window.__DEMO();
+    const saveBtn = qs('#save', el);
+    if (!saveBtn) return;
+    const detected = detectCurrency();
+    const curVal = (BIZ && BIZ.currency) || '';
+    const opts = [
+      ['', 'Auto-detect (' + detected + ')'],
+      ['USD', 'USD ($) — US Dollar'],
+      ['CAD', 'CAD ($) — Canadian Dollar'],
+      ['GBP', 'GBP (£) — British Pound'],
+      ['EUR', 'EUR (€) — Euro'],
+      ['AUD', 'AUD ($) — Australian Dollar'],
+      ['NZD', 'NZD ($) — New Zealand Dollar'],
+      ['MXN', 'MXN ($) — Mexican Peso'],
+      ['JPY', 'JPY (¥) — Japanese Yen'],
+      ['INR', 'INR (₹) — Indian Rupee']
+    ];
+    const div = document.createElement('div');
+    div.className = 'field';
+    div.innerHTML = '<label>Payroll Currency</label><select id="sCur">' +
+      opts.map(([code, label]) => '<option value="' + code + '"' + (curVal === code ? ' selected' : '') + '>' + esc(label) + '</option>').join('') +
+      '</select>';
+    saveBtn.parentNode.insertBefore(div, saveBtn);
+
+    const prevOnclick = saveBtn.onclick;
+    saveBtn.onclick = async () => {
+      const chosen = qs('#sCur').value;
+      if (DEMO) { BIZ.currency = chosen; }
+      else { await sb.from('businesses').update({ currency: chosen }).eq('id', BIZ.id); }
+      if (prevOnclick) await prevOnclick();
+    };
   };
 
   const NAV = [
