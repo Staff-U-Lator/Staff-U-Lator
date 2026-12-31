@@ -1013,16 +1013,4 @@ sb.auth.onAuthStateChange(evt => {
 });
 
 window.addEventListener('hashchange', () => {
-  render();
-  window.scrollTo(0, 0);
-});
-
-setInterval(() => {
-  if (!ME || DEMO) return;
-  if (Date.now() - idleAt > (Number(BIZ && BIZ.auto_lock) || 15) * 60000) {
-    sb.auth.signOut();
-    toast('Locked after inactivity.');
-  }
-}, 30000);
-
-['click', 'keydown', '
+  render
