@@ -5,6 +5,9 @@
   window.SL = { set: (b, m) => { BIZ = b; ME = m; } };
 
   const CSS = `
+#nl-badge-frame{display:none !important}
+#help-fab,.help-fab{bottom:1rem !important}
+.help-panel{bottom:4.8rem !important}
 .auth{display:block;padding:0;
   background:radial-gradient(1100px 620px at 8% -12%, #0f8b7e 0%, transparent 58%),
   radial-gradient(800px 460px at 102% -4%, #0e6b62 0%, transparent 52%),
@@ -24,13 +27,16 @@
 .hero-cta .btn{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.22);color:#eafffb}
 .hero .fineprint{font-size:.83rem;color:#87aeaa}
 .hero .price-tag{font-weight:800;color:#fff}
-.landing-side .card{width:100%;padding:1.9rem 1.6rem;border-radius:22px;box-shadow:0 40px 90px rgba(0,0,0,.5);border:0;text-align:left}
+.landing-side .card{width:100%;padding:1.9rem 1.6rem;border-radius:22px;box-shadow:0 40px 90px rgba(0,0,0,.5);border:0;text-align:left;color:var(--ink)}
 .landing-side .card .bigmark{display:none}
-.landing-side .card h1{font-size:1.55rem;letter-spacing:-.035em;text-align:center;margin-bottom:.3rem}
+.landing-side .card h1{font-size:1.55rem;letter-spacing:-.035em;text-align:center;margin-bottom:.3rem;color:var(--brand)}
 .landing-side .card>.muted:first-of-type{text-align:center;margin-bottom:1.2rem}
-.landing-side .card label{font-size:.82rem}
+.landing-side .card label{font-size:.82rem;color:var(--ink)}
 .landing-side .card .btn{width:100%}
-#help-fab,.help-fab,#help-btn,.help-btn,[id*="help"][style*="fixed"],[class*="help"][style*="fixed"]{bottom:62px !important;z-index:9998 !important}
+.landing-side .card .muted{color:var(--muted)}
+.landing-side .card .muted a{font-weight:700}
+#demo{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:750}
+#demo:hover{filter:brightness(1.08);color:#fff}
 .site-foot{background:#031a19;color:#b4d8d3;border-top:1px solid rgba(255,255,255,.09)}
 .foot-inner h2,.foot-inner h3,.foot-inner h4{color:#fff}
 .foot-inner a{color:#5eead4}
@@ -45,17 +51,9 @@
 
   const s = document.createElement('style'); s.textContent = CSS; document.head.append(s);
 
-  function liftChatButton() {
-    document.querySelectorAll('button, a, div').forEach(el => {
-      const st = window.getComputedStyle(el);
-      if (st.position === 'fixed') {
-        const b = parseInt(st.bottom, 10);
-        const r = parseInt(st.right, 10);
-        if (!isNaN(b) && b >= 0 && b < 45 && !isNaN(r) && r >= 0 && r < 45 && el.id !== 'toasts') {
-          el.style.setProperty('bottom', '62px', 'important');
-        }
-      }
-    });
+  function killBadge() {
+    const f = document.getElementById('nl-badge-frame');
+    if (f) f.style.display = 'none';
   }
 
   function buildLanding() {
@@ -68,11 +66,6 @@
       const h1 = card.querySelector('h1'); if (h1) h1.textContent = 'Create your business';
       const n = card.querySelector('.muted'); if (n) n.textContent = 'Two minutes to set up. No card needed.';
     }
-    const demoBtn = card.querySelector('#demo');
-    if (demoBtn) demoBtn.classList.add('btn-primary');
-    card.querySelectorAll('.muted').forEach(m => {
-      if (m.textContent.indexOf('demo is a sample diner') > -1) m.textContent = 'Just looking? Load the demo diner and have a poke around.';
-    });
     const wrap = document.createElement('div'); wrap.className = 'landing';
     const hero = document.createElement('div'); hero.className = 'hero';
     hero.innerHTML = '<span class="eyebrow">Cafés · Salons · Shops · Clinics</span>' +
@@ -93,13 +86,37 @@
     };
   }
 
+  function wireDemo() {
+    const d = document.getElementById('demo');
+    if (!d || d.dataset.wired) return;
+    d.dataset.wired = '1';
+    d.onclick = async () => {
+      d.disabled = true; d.textContent = 'Loading demo…';
+      const c = window.supabase.createClient(window.SUPA_URL, window.SUPA_ANON);
+      const { error } = await c.auth.signInWithPassword({ email: window.DEMO_EMAIL, password: window.DEMO_PASS });
+      if (error) {
+        d.disabled = false; d.textContent = 'Try the demo';
+        alert('The demo account is not set up yet.');
+        return;
+      }
+      location.hash = '#/dashboard';
+      location.reload();
+    };
+  }
+
+  function stripLimitsChip() {
+    document.querySelectorAll('.help-chip').forEach(c => {
+      if (c.textContent.toLowerCase().indexOf('cannot do') > -1) c.remove();
+    });
+  }
+
   function shell(title, html) {
     const c = document.getElementById('content');
     if (c) { c.innerHTML = '<h2>' + title + '</h2>' + html; return; }
     document.getElementById('app').innerHTML = '<div class="standalone"><a class="back" href="#/">← Back</a><h1>' + title + '</h1>' + html + '</div>';
   }
 
-  const link = (base) => base + (BIZ ? '?client_reference_id=' + BIZ.id + (ME ? '&prefilled_email=' + encodeURIComponent(ME.email) : '') : '');
+  const link = base => base + (BIZ ? '?client_reference_id=' + BIZ.id + (ME ? '&prefilled_email=' + encodeURIComponent(ME.email) : '') : '');
 
   const planLabel = b =>
     b.sub_status === 'active' && b.plan === 'pro-yearly' ? '<span class="plan-badge">Pro — yearly</span>' :
@@ -133,8 +150,7 @@
         <div><h3 style="margin:0">Your plan</h3><p class="muted" style="margin:.3rem 0 0">${planLabel(b)}</p></div>
         ${paid ? `<a class="btn" href="${window.PORTAL}" target="_blank" rel="noopener">Manage subscription</a>` : ''}
       </div>
-      ${b.sub_status === 'past_due' ? '<p class="banner bad" style="margin:1rem 0 0">The last payment failed. Update your card in the billing portal to keep access.</p>' : ''}
-      ${b.sub_status === 'canceled' ? '<p class="banner warn" style="margin:1rem 0 0">Your subscription is cancelled. You can resubscribe below.</p>' : ''}
+      ${b.sub_status === 'past_due' ? '<p class="banner bad" style="margin:1rem 0 0">The last payment failed. Update your card in the billing portal.</p>' : ''}
       </div>
       ${paid ? `<h3>Manage</h3><div class="card"><p>Update your card, download receipts or cancel from the Stripe portal.</p>
         <div class="row"><a class="btn btn-primary" href="${window.PORTAL}" target="_blank" rel="noopener">Open billing portal</a><a class="btn" href="#/pricing">Compare plans</a></div></div>`
@@ -189,7 +205,8 @@
     f.append(d);
   }
 
-  new MutationObserver(() => { buildLanding(); injectNav(); injectLegal(); liftChatButton(); }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(() => { killBadge(); buildLanding(); wireDemo(); stripLimitsChip(); injectNav(); injectLegal(); })
+    .observe(document.body, { childList: true, subtree: true });
   window.addEventListener('hashchange', draw);
-  setTimeout(() => { draw(); liftChatButton(); }, 100);
+  killBadge(); setTimeout(() => { killBadge(); draw(); }, 120);
 })();
