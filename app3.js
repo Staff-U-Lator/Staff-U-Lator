@@ -967,6 +967,3 @@ function render() {
   const holder = document.createElement('div');
   el.append(holder);
   view.render(holder);
-}
-
-/* ---------- boot ----------
