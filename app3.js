@@ -1,8 +1,8 @@
 'use strict';
 window.__suBooted = true;
 const sb = window.supabase.createClient(window.SUPA_URL, window.SUPA_ANON, { auth: { persistSession: true, autoRefreshToken: true } });
-const $ = (s, r = document) => r.querySelector(s);
-const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const qs = (s, r = document) => r.querySelector(s);
+const qsa = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
 const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -17,7 +17,7 @@ const toMin = t => { const [a, b] = String(t || '0:0').split(':').map(Number); r
 const spanMin = (a, b) => { let m = toMin(b) - toMin(a); if (m < 0) m += 1440; return m; };
 const breakMin = breaks => (breaks || []).reduce((acc, br) => (br && br.in && br.out) ? acc + spanMin(br.in, br.out) : acc, 0);
 const hrsOf = (a, b, breaks) => Math.max(0, spanMin(a, b) - breakMin(breaks)) / 60;
-const money = n => '$' + (Number(n) || 0).toFixed(2);
+const money = n => String.fromCharCode(36) + (Number(n) || 0).toFixed(2);
 const num = n => (Number(n) || 0).toFixed(2);
 const initials = u => (((u && u.first_name) || '?')[0] + ((u && u.last_name) || '')[0]).toUpperCase();
 const fullName = u => u ? (((u.first_name || '') + ' ' + (u.last_name || '')).trim() || u.email) : 'Open shift';
@@ -49,16 +49,16 @@ function toast(msg, kind) {
   const t = document.createElement('div');
   t.className = 'toast' + (kind ? ' ' + kind : '');
   t.textContent = msg;
-  $('#toasts').append(t);
+  qs('#toasts').append(t);
   setTimeout(() => t.remove(), 5000);
 }
 
 function modal(title, body, mount, wide) {
-  const root = $('#modal-root');
+  const root = qs('#modal-root');
   root.innerHTML = '<div class="modal-backdrop"><div class="modal' + (wide ? ' wide' : '') + '"><div class="modal-head"><h2>' + esc(title) + '</h2><button class="icon-btn" id="mx">✕</button></div><div class="modal-body">' + body + '</div></div></div>';
   const close = () => { root.innerHTML = ''; };
-  $('#mx').onclick = close;
-  $('.modal-backdrop').addEventListener('click', e => { if (e.target.classList.contains('modal-backdrop')) close(); });
+  qs('#mx').onclick = close;
+  qs('.modal-backdrop').addEventListener('click', e => { if (e.target.classList.contains('modal-backdrop')) close(); });
   if (mount) mount(root, close);
   return close;
 }
@@ -142,7 +142,7 @@ async function loadContext() {
 function renderAuth(mode) {
   const m = mode || 'login';
   const demoBlock = '<div style="margin-top:1rem;padding-top:1rem;border-top:1px solid rgba(128,128,128,.2)"><button class="btn" id="demo" style="width:100%">Try live demo (no login required)</button><p class="muted" style="margin-top:.45rem;font-size:.8rem">Explore a sample cafe with shifts, time clock & team data.</p></div>';
-  $('#app').innerHTML = '<div class="auth"><div class="card"><img class="bigmark" src="icon-1024.png" alt="Staff-U-Lator"><h1>STAFF-U-LATOR</h1><p class="muted">' +
+  qs('#app').innerHTML = '<div class="auth"><div class="card"><img class="bigmark" src="icon-1024.png" alt="Staff-U-Lator"><h1>STAFF-U-LATOR</h1><p class="muted">' +
     (m === 'signup' ? 'Two minutes to set up. No card needed.' : m === 'login' ? 'Log in to continue.' : m === 'resend' ? 'Enter your email to get a new confirmation link.' : 'We will email you a reset link.') + '</p>' +
     (m === 'signup'
       ? '<div class="field"><label>Business name</label><input id="w1" placeholder="Bluebird Cafe"></div><div class="field"><label>Your name</label><input id="w2" placeholder="Sam Rivera"></div><div class="field"><label>Email</label><input id="w3" type="email" placeholder="you@example.com"></div><div class="field"><label>Password (8+ characters)</label><input id="w4" type="password"></div><button class="btn btn-primary" id="go" style="width:100%">Create business</button><p class="muted" style="margin-top:.65rem;font-size:.85rem">Already have an account? <a href="#" id="toLogin">Log in</a></p>' + demoBlock
@@ -151,15 +151,15 @@ function renderAuth(mode) {
       : '<div class="field"><label>Email</label><input id="l1" type="email"></div><button class="btn btn-primary" id="go" style="width:100%">' + (m === 'resend' ? 'Resend confirmation email' : 'Send reset link') + '</button><p class="muted" style="margin-top:.75rem;font-size:.85rem"><a href="#" id="toLogin">Back to log in</a></p>') +
     '</div></div>';
 
-  if ($('#toLogin')) $('#toLogin').onclick = e => { e.preventDefault(); renderAuth('login'); };
-  if ($('#toSignup')) $('#toSignup').onclick = e => { e.preventDefault(); renderAuth('signup'); };
-  if ($('#toForgot')) $('#toForgot').onclick = e => { e.preventDefault(); renderAuth('forgot'); };
-  if ($('#toResend')) $('#toResend').onclick = e => { e.preventDefault(); renderAuth('resend'); };
-  if ($('#demo')) $('#demo').onclick = () => startDemo();
+  if (qs('#toLogin')) qs('#toLogin').onclick = e => { e.preventDefault(); renderAuth('login'); };
+  if (qs('#toSignup')) qs('#toSignup').onclick = e => { e.preventDefault(); renderAuth('signup'); };
+  if (qs('#toForgot')) qs('#toForgot').onclick = e => { e.preventDefault(); renderAuth('forgot'); };
+  if (qs('#toResend')) qs('#toResend').onclick = e => { e.preventDefault(); renderAuth('resend'); };
+  if (qs('#demo')) qs('#demo').onclick = () => startDemo();
 
   if (m === 'signup') {
-    $('#go').onclick = async () => {
-      const biz = $('#w1').value.trim(), name = $('#w2').value.trim(), email = $('#w3').value.trim().toLowerCase(), pw = $('#w4').value;
+    qs('#go').onclick = async () => {
+      const biz = qs('#w1').value.trim(), name = qs('#w2').value.trim(), email = qs('#w3').value.trim().toLowerCase(), pw = qs('#w4').value;
       if (!biz || !name || !email) return toast('Fill in every field.', 'warn');
       if (pw.length < 8) return toast('Password must be at least 8 characters.', 'warn');
       const parts = name.split(' ');
@@ -168,7 +168,7 @@ function renderAuth(mode) {
       if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
         toast('An account with this email already exists. Please log in.', 'warn');
         renderAuth('login');
-        if ($('#l1')) $('#l1').value = email;
+        if (qs('#l1')) qs('#l1').value = email;
         return;
       }
       const { data: { session } } = await sb.auth.getSession();
@@ -181,26 +181,26 @@ function renderAuth(mode) {
   }
   if (m === 'login') {
     const submit = async () => {
-      const email = $('#l1').value.trim().toLowerCase(), pw = $('#l2').value;
+      const email = qs('#l1').value.trim().toLowerCase(), pw = qs('#l2').value;
       const { error } = await sb.auth.signInWithPassword({ email, password: pw });
       if (error) return toast(error.message, 'bad');
       const ok = await loadContext();
       if (ok) { history.replaceState(null, '', '#/dashboard'); render(); }
     };
-    $('#go').onclick = submit;
-    $('#l2').onkeydown = e => { if (e.key === 'Enter') submit(); };
+    qs('#go').onclick = submit;
+    qs('#l2').onkeydown = e => { if (e.key === 'Enter') submit(); };
   }
   if (m === 'forgot') {
-    $('#go').onclick = async () => {
-      const email = $('#l1').value.trim().toLowerCase();
+    qs('#go').onclick = async () => {
+      const email = qs('#l1').value.trim().toLowerCase();
       if (!email) return toast('Enter your email.', 'warn');
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
       toast(error ? error.message : 'Reset link sent. Check your inbox and spam folder.', error ? 'bad' : '');
     };
   }
   if (m === 'resend') {
-    $('#go').onclick = async () => {
-      const email = $('#l1').value.trim().toLowerCase();
+    qs('#go').onclick = async () => {
+      const email = qs('#l1').value.trim().toLowerCase();
       if (!email) return toast('Enter your email.', 'warn');
       const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + location.pathname } });
       toast(error ? error.message : 'Confirmation email resent. Check your inbox and spam folder.', error ? 'bad' : '');
@@ -209,10 +209,10 @@ function renderAuth(mode) {
 }
 
 function renderOnboard() {
-  $('#app').innerHTML = '<div class="auth"><div class="card"><img class="bigmark" src="icon-1024.png" alt=""><h1>Name your business</h1><p class="muted">One last step.</p><div class="field"><label>Business name</label><input id="b1" placeholder="Bluebird Cafe"></div><button class="btn btn-primary" id="go" style="width:100%">Create business</button><p class="muted" style="font-size:.85rem;margin-top:.75rem"><a href="#" id="out">Sign out</a></p></div></div>';
-  $('#out').onclick = async e => { e.preventDefault(); await sb.auth.signOut(); render(); };
-  $('#go').onclick = async () => {
-    const n = $('#b1').value.trim();
+  qs('#app').innerHTML = '<div class="auth"><div class="card"><img class="bigmark" src="icon-1024.png" alt=""><h1>Name your business</h1><p class="muted">One last step.</p><div class="field"><label>Business name</label><input id="b1" placeholder="Bluebird Cafe"></div><button class="btn btn-primary" id="go" style="width:100%">Create business</button><p class="muted" style="font-size:.85rem;margin-top:.75rem"><a href="#" id="out">Sign out</a></p></div></div>';
+  qs('#out').onclick = async e => { e.preventDefault(); await sb.auth.signOut(); render(); };
+  qs('#go').onclick = async () => {
+    const n = qs('#b1').value.trim();
     if (!n) return toast('Enter a name.', 'warn');
     const { error } = await sb.rpc('create_business', { biz_name: n });
     if (error && !String(error.message).includes('already belong')) return toast(error.message, 'bad');
@@ -222,9 +222,9 @@ function renderOnboard() {
 }
 
 function renderReset() {
-  $('#app').innerHTML = '<div class="auth"><div class="card"><h1>New password</h1><div class="field"><label>Password (8+)</label><input id="p1" type="password"></div><button class="btn btn-primary" id="go" style="width:100%">Save password</button></div></div>';
-  $('#go').onclick = async () => {
-    const pw = $('#p1').value;
+  qs('#app').innerHTML = '<div class="auth"><div class="card"><h1>New password</h1><div class="field"><label>Password (8+)</label><input id="p1" type="password"></div><button class="btn btn-primary" id="go" style="width:100%">Save password</button></div></div>';
+  qs('#go').onclick = async () => {
+    const pw = qs('#p1').value;
     if (pw.length < 8) return toast('At least 8 characters.', 'warn');
     const { error } = await sb.auth.updateUser({ password: pw });
     if (error) return toast(error.message, 'bad');
@@ -248,7 +248,7 @@ VIEWS.dashboard = {
         '</div><div class="card"><h3>Open shifts</h3>' +
         ((open || []).length ? '<ul class="list">' + open.map(s => '<li><div><strong>' + esc(fmtTime(s.start_time)) + ' – ' + esc(fmtTime(s.end_time)) + '</strong>' + (s.note ? '<br><small>' + esc(s.note) + '</small>' : '') + '</div><button class="btn btn-sm" data-claim="' + s.id + '">Claim</button></li>').join('') + '</ul>' : '<p class="muted">None today.</p>') +
         '</div></div>' + ((ann || []).length ? '<div class="card" style="margin-top:1rem"><h3>Announcements</h3><ul class="list">' + ann.map(a => '<li><div>' + esc(a.body) + (a.by_name ? '<br><small class="muted">' + esc(a.by_name) + '</small>' : '') + '</div></li>').join('') + '</ul></div>' : '');
-      $$('[data-claim]', el).forEach(b => b.onclick = async () => {
+      qsa('[data-claim]', el).forEach(b => b.onclick = async () => {
         if (DEMO) { const s = DEMO.shifts.find(x => x.id === b.dataset.claim); if (s) s.profile_id = ME.id; toast('Shift claimed.'); render(); return; }
         const { error } = await sb.from('shifts').update({ profile_id: ME.id }).eq('id', b.dataset.claim);
         if (error) return toast(error.message, 'bad');
@@ -276,17 +276,17 @@ VIEWS.schedule = {
         (drafts ? '<p class="banner warn">' + drafts + ' draft shift(s) not visible to staff yet.</p>' : '') +
         '<div class="schedwrap"><table class="sched"><thead><tr><th>Employee</th>' + days.map(d => '<th>' + esc(fmtDate(d)) + '</th>').join('') + '</tr></thead><tbody>' + rows + openRow + '</tbody></table></div>';
       const go = d => { history.replaceState(null, '', '#/schedule/' + d); render(); };
-      $('#prev').onclick = () => go(addDays(anchor, -7));
-      $('#next').onclick = () => go(addDays(anchor, 7));
-      $('#today').onclick = () => go(startOfWeek(todayISO(), BIZ.week_start));
-      $('#copy').onclick = async () => {
+      qs('#prev').onclick = () => go(addDays(anchor, -7));
+      qs('#next').onclick = () => go(addDays(anchor, 7));
+      qs('#today').onclick = () => go(startOfWeek(todayISO(), BIZ.week_start));
+      qs('#copy').onclick = async () => {
         if (!all.length) return toast('This week is empty.', 'warn');
         if (DEMO) { all.forEach((s, idx) => DEMO.shifts.push({ ...s, id: 's' + Date.now() + idx, date: addDays(s.date, 7), status: 'draft' })); toast('Copied to next week.'); go(addDays(anchor, 7)); return; }
         const { error } = await sb.from('shifts').insert(all.map(s => ({ ...s, id: undefined, date: addDays(s.date, 7), status: 'draft' })));
         if (error) return toast(error.message, 'bad');
         toast('Copied to next week.'); go(addDays(anchor, 7));
       };
-      $('#publish').onclick = async () => {
+      qs('#publish').onclick = async () => {
         const ids = all.filter(s => s.status === 'draft').map(s => s.id);
         if (!ids.length) return toast('Nothing to publish.', 'warn');
         if (DEMO) { DEMO.shifts.forEach(s => { if (ids.includes(s.id)) s.status = 'published'; }); toast(ids.length + ' shift(s) published.'); render(); return; }
@@ -294,10 +294,10 @@ VIEWS.schedule = {
         if (error) return toast(error.message, 'bad');
         toast(ids.length + ' shift(s) published.'); render();
       };
-      $$('[data-add]', el).forEach(b => b.onclick = () => shiftModal(null, b.dataset.date, b.dataset.emp));
-      $$('[data-shift]', el).forEach(b => b.onclick = () => shiftModal(b.dataset.shift));
-      $$('.chip', el).forEach(c => c.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', c.dataset.shift)));
-      $$('.dropzone', el).forEach(z => {
+      qsa('[data-add]', el).forEach(b => b.onclick = () => shiftModal(null, b.dataset.date, b.dataset.emp));
+      qsa('[data-shift]', el).forEach(b => b.onclick = () => shiftModal(b.dataset.shift));
+      qsa('.chip', el).forEach(c => c.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', c.dataset.shift)));
+      qsa('.dropzone', el).forEach(z => {
         z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('over'); });
         z.addEventListener('dragleave', () => z.classList.remove('over'));
         z.addEventListener('drop', async e => {
@@ -318,15 +318,15 @@ VIEWS.schedule = {
           '<div class="field"><label>Note</label><input id="f-note" value="' + esc(s ? s.note : '') + '"></div>' +
           '<div class="row"><button class="btn btn-primary" id="f-save">Save</button>' + (s ? '<button class="btn btn-danger" id="f-del">Delete</button>' : '') + '</div>',
           (root, close) => {
-            $('#f-save').onclick = async () => {
-              const rec = { profile_id: $('#f-emp').value || null, date: $('#f-date').value, start_time: $('#f-start').value, end_time: $('#f-end').value, note: $('#f-note').value.trim(), status: s ? s.status : 'draft' };
+            qs('#f-save').onclick = async () => {
+              const rec = { profile_id: qs('#f-emp').value || null, date: qs('#f-date').value, start_time: qs('#f-start').value, end_time: qs('#f-end').value, note: qs('#f-note').value.trim(), status: s ? s.status : 'draft' };
               if (!rec.date || !rec.start_time || !rec.end_time) return toast('Date and times required.', 'warn');
               if (DEMO) { if (s) Object.assign(s, rec); else DEMO.shifts.push({ id: 's' + Date.now(), ...rec }); close(); toast('Saved.'); render(); return; }
               const { error } = s ? await sb.from('shifts').update(rec).eq('id', s.id) : await sb.from('shifts').insert(rec);
               if (error) return toast(error.message, 'bad');
               close(); toast('Saved.'); render();
             };
-            if (s) $('#f-del').onclick = async () => {
+            if (s) qs('#f-del').onclick = async () => {
               if (DEMO) { DEMO.shifts = DEMO.shifts.filter(x => x.id !== s.id); close(); toast('Deleted.'); render(); return; }
               const { error } = await sb.from('shifts').delete().eq('id', s.id);
               if (error) return toast(error.message, 'bad');
@@ -347,14 +347,14 @@ VIEWS.employees = {
       el.innerHTML = '<div class="spread"><h2>Employees</h2><button class="btn btn-primary" id="add">Add employee</button></div><div class="tablewrap"><table><thead><tr><th>Name</th><th>Role</th><th>Rate</th><th>Email</th><th>Active</th><th></th></tr></thead><tbody>' +
         ((team || []).map(x => '<tr><td>' + avatar(x) + ' ' + esc(fullName(x)) + '</td><td><span class="pill open">' + esc(x.role) + '</span></td><td>' + (can('payrates') ? esc(money(x.rate)) : '—') + '</td><td>' + esc(x.email) + '</td><td>' + (x.active ? 'Yes' : 'No') + '</td><td><button class="btn btn-sm" data-edit="' + x.id + '">Edit</button></td></tr>').join('') || '<tr><td colspan="6" class="empty">No employees yet.</td></tr>') +
         '</tbody></table></div><p class="muted" style="margin-top:.75rem">Plan allows ' + (planOk() ? 'unlimited' : limit) + ' team members. Currently ' + ((team || []).length) + '.</p>';
-      $('#add').onclick = () => {
+      qs('#add').onclick = () => {
         if (!DEMO && !planOk() && (team || []).length >= limit) {
           toast('Free plan allows up to 3 team members. Upgrade to Pro for unlimited staff.', 'warn');
           history.replaceState(null, '', '#/billing'); render(); return;
         }
         edit(null);
       };
-      $$('[data-edit]', el).forEach(b => b.onclick = () => edit(b.dataset.edit));
+      qsa('[data-edit]', el).forEach(b => b.onclick = () => edit(b.dataset.edit));
       function edit(id) {
         const x = id ? (team || []).find(v => v.id === id) : null;
         modal(x ? 'Edit employee' : 'Add employee',
@@ -365,8 +365,8 @@ VIEWS.employees = {
           (x ? '<div class="field"><label>Status (Deactivate keeps records; Delete removes completely)</label><select id="f7"><option value="true"' + (x.active ? ' selected' : '') + '>Active</option><option value="false"' + (!x.active ? ' selected' : '') + '>Deactivated</option></select></div>' : '') +
           '<div class="row"><button class="btn btn-primary" id="save">Save</button>' + (x && x.role !== 'owner' ? '<button class="btn btn-danger" id="delEmp" style="margin-left:auto">Delete employee</button>' : '') + '</div>',
           (root, close) => {
-            if (x && $('#delEmp')) {
-              $('#delEmp').onclick = async () => {
+            if (x && qs('#delEmp')) {
+              qs('#delEmp').onclick = async () => {
                 if (!confirm('Permanently delete ' + fullName(x) + ' and remove their login? (Tip: choose Deactivated instead if you want to keep their past hours.)')) return;
                 if (DEMO) {
                   TEAM = TEAM.filter(v => v.id !== x.id);
@@ -377,29 +377,29 @@ VIEWS.employees = {
                 close(); toast('Employee deleted.'); await loadContext(); render();
               };
             }
-            $('#save').onclick = async () => {
+            qs('#save').onclick = async () => {
               const perms = {};
-              $$('[data-perm]', root).forEach(c => { if (c.checked) perms[c.dataset.perm] = true; });
+              qsa('[data-perm]', root).forEach(c => { if (c.checked) perms[c.dataset.perm] = true; });
               if (DEMO) {
-                if (x) { x.first_name = $('#f1').value.trim(); x.last_name = $('#f2').value.trim(); x.rate = Number($('#f4').value) || 0; x.role = $('#f5').value; x.perms = perms; x.active = $('#f7').value === 'true'; }
-                else { const email = $('#f3').value.trim().toLowerCase(); if (!email) return toast('Email required.', 'warn'); TEAM.push({ id: 'demo-' + Date.now(), business_id: 'demo-biz', first_name: $('#f1').value.trim(), last_name: $('#f2').value.trim(), email, role: $('#f5').value, rate: Number($('#f4').value) || 0, active: true, perms }); }
+                if (x) { x.first_name = qs('#f1').value.trim(); x.last_name = qs('#f2').value.trim(); x.rate = Number(qs('#f4').value) || 0; x.role = qs('#f5').value; x.perms = perms; x.active = qs('#f7').value === 'true'; }
+                else { const email = qs('#f3').value.trim().toLowerCase(); if (!email) return toast('Email required.', 'warn'); TEAM.push({ id: 'demo-' + Date.now(), business_id: 'demo-biz', first_name: qs('#f1').value.trim(), last_name: qs('#f2').value.trim(), email, role: qs('#f5').value, rate: Number(qs('#f4').value) || 0, active: true, perms }); }
                 close(); toast('Saved in demo.'); render(); return;
               }
               if (x) {
-                const { error } = await sb.from('profiles').update({ first_name: $('#f1').value.trim(), last_name: $('#f2').value.trim(), rate: Number($('#f4').value) || 0, role: $('#f5').value, perms, active: $('#f7').value === 'true' }).eq('id', x.id);
+                const { error } = await sb.from('profiles').update({ first_name: qs('#f1').value.trim(), last_name: qs('#f2').value.trim(), rate: Number(qs('#f4').value) || 0, role: qs('#f5').value, perms, active: qs('#f7').value === 'true' }).eq('id', x.id);
                 if (error) return toast(error.message, 'bad');
                 close(); toast('Saved.'); await loadContext(); render(); return;
               }
-              const email = $('#f3').value.trim().toLowerCase();
-              const firstName = $('#f1').value.trim();
-              const lastName = $('#f2').value.trim();
+              const email = qs('#f3').value.trim().toLowerCase();
+              const firstName = qs('#f1').value.trim();
+              const lastName = qs('#f2').value.trim();
               if (!email || !firstName) return toast('First name and email are required.', 'warn');
               const { data: tempPw, error } = await sb.rpc('add_team_member', {
                 p_email: email,
                 p_first_name: firstName,
                 p_last_name: lastName,
-                p_role: $('#f5').value,
-                p_rate: Number($('#f4').value) || 0,
+                p_role: qs('#f5').value,
+                p_rate: Number(qs('#f4').value) || 0,
                 p_perms: perms
               });
               if (error) return toast(error.message, 'bad');
@@ -410,7 +410,7 @@ VIEWS.employees = {
                 '<div class="card" style="margin:.75rem 0"><p style="margin:0"><strong>Email:</strong> ' + esc(email) + '<br><strong>Temporary Password:</strong> <code>' + esc(tempPw) + '</code></p></div>' +
                 '<p class="muted" style="font-size:.85rem">Copy and share this temporary password privately with your employee.</p>' +
                 '<button class="btn btn-primary" id="doneAdd">Done</button>',
-                (r, c) => { $('#doneAdd').onclick = c; }
+                (r, c) => { qs('#doneAdd').onclick = c; }
               );
             };
           });
@@ -430,19 +430,19 @@ VIEWS.timeclock = {
         (p ? '<p class="muted">Clocked in since <strong>' + esc(fmtTime(p.clock_in)) + '</strong></p><div class="row"><button class="btn btn-primary" id="out">Clock out</button><button class="btn" id="brk">' + (p.breaks && p.breaks.length && !p.breaks[p.breaks.length - 1].out ? 'End break' : 'Start break') + '</button></div>' : '<p class="muted">Currently clocked out</p><button class="btn btn-primary" id="in">Clock in</button>') +
         '</div>' + ((done || []).length ? '<div class="card" style="margin-top:1rem"><h3>Finished today</h3><ul class="list">' + done.map(x => '<li>' + esc(fmtTime(x.clock_in)) + ' – ' + esc(fmtTime(x.clock_out)) + ' · ' + num(hrsOf(x.clock_in, x.clock_out, x.breaks)) + ' h</li>').join('') + '</ul></div>' : '');
       clockTimer = setInterval(() => { const c = document.getElementById('clk'); if (c) c.textContent = fmtLiveClock(); else { clearInterval(clockTimer); clockTimer = null; } }, 1000);
-      if ($('#in')) $('#in').onclick = async () => {
+      if (qs('#in')) qs('#in').onclick = async () => {
         if (DEMO) { DEMO.punches.push({ id: 'p' + Date.now(), profile_id: ME.id, profiles: ME, date: t, clock_in: nowHHMM(), clock_out: null, breaks: [], status: 'pending' }); toast('Clocked in.'); render(); return; }
         const { error } = await sb.from('punches').insert({ profile_id: ME.id, date: t, clock_in: nowHHMM(), status: 'pending' });
         if (error) return toast(error.message, 'bad');
         toast('Clocked in.'); render();
       };
-      if ($('#out')) $('#out').onclick = async () => {
+      if (qs('#out')) qs('#out').onclick = async () => {
         if (DEMO) { p.clock_out = nowHHMM(); toast('Clocked out.'); render(); return; }
         const { error } = await sb.from('punches').update({ clock_out: nowHHMM() }).eq('id', p.id);
         if (error) return toast(error.message, 'bad');
         toast('Clocked out.'); render();
       };
-      if ($('#brk')) $('#brk').onclick = async () => {
+      if (qs('#brk')) qs('#brk').onclick = async () => {
         const breaks = p.breaks || [], last = breaks[breaks.length - 1];
         if (last && !last.out) last.out = nowHHMM(); else breaks.push({ in: nowHHMM(), out: null });
         if (DEMO) { p.breaks = breaks; render(); return; }
@@ -465,9 +465,9 @@ VIEWS.timesheets = {
       el.innerHTML = '<div class="spread"><h2>Timesheets</h2><div class="row"><button class="btn btn-sm" id="prev">←</button><strong>' + esc(fmtDate(days[0])) + ' – ' + esc(fmtDate(days[6])) + '</strong><button class="btn btn-sm" id="next">→</button><button class="btn btn-sm btn-primary" id="all">Approve all</button></div></div><div class="tablewrap"><table><thead><tr><th>Employee</th><th>Date</th><th>In</th><th>Out</th><th>Hours</th><th>Status</th><th></th></tr></thead><tbody>' +
         (list.map(p => '<tr><td>' + esc(fullName(p.profiles)) + '</td><td>' + esc(fmtDate(p.date)) + '</td><td>' + esc(fmtTime(p.clock_in)) + '</td><td>' + (p.clock_out ? esc(fmtTime(p.clock_out)) : '—') + '</td><td>' + (p.clock_out ? num(hrsOf(p.clock_in, p.clock_out, p.breaks)) : '—') + '</td><td><span class="pill ' + p.status + '">' + esc(p.status) + '</span></td><td><button class="btn btn-sm" data-ap="' + p.id + '">' + (p.status === 'approved' ? 'Undo' : 'Approve') + '</button></td></tr>').join('') || '<tr><td colspan="7" class="empty">Nothing this week.</td></tr>') +
         '</tbody></table></div><p class="muted" style="margin-top:.5rem">Total ' + num(total) + ' hours.</p>';
-      $('#prev').onclick = () => { history.replaceState(null, '', '#/timesheets/' + addDays(anchor, -7)); render(); };
-      $('#next').onclick = () => { history.replaceState(null, '', '#/timesheets/' + addDays(anchor, 7)); render(); };
-      $('#all').onclick = async () => {
+      qs('#prev').onclick = () => { history.replaceState(null, '', '#/timesheets/' + addDays(anchor, -7)); render(); };
+      qs('#next').onclick = () => { history.replaceState(null, '', '#/timesheets/' + addDays(anchor, 7)); render(); };
+      qs('#all').onclick = async () => {
         const ids = list.filter(p => p.clock_out).map(p => p.id);
         if (!ids.length) return;
         if (DEMO) { list.forEach(p => { if (ids.includes(p.id)) p.status = 'approved'; }); toast('Approved.'); render(); return; }
@@ -475,7 +475,7 @@ VIEWS.timesheets = {
         if (error) return toast(error.message, 'bad');
         toast('Approved.'); render();
       };
-      $$('[data-ap]', el).forEach(b => b.onclick = async () => {
+      qsa('[data-ap]', el).forEach(b => b.onclick = async () => {
         const p = list.find(x => x.id === b.dataset.ap);
         if (DEMO) { p.status = p.status === 'approved' ? 'pending' : 'approved'; render(); return; }
         const { error } = await sb.from('punches').update({ status: p.status === 'approved' ? 'pending' : 'approved' }).eq('id', p.id);
@@ -516,9 +516,9 @@ VIEWS.payroll = {
         rows.map(r => '<tr><td>' + avatar(r.emp) + ' ' + esc(fullName(r.emp)) + '</td><td>' + esc(money(r.rate)) + '</td><td>' + num(r.reg) + '</td><td>' + num(r.ot) + '</td><td>' + num(r.dbl) + '</td><td>' + num(r.totalHrs) + '</td><td><strong>' + esc(money(r.gross)) + '</strong></td></tr>').join('') +
         '</tbody></table></div><p style="margin-top:.75rem;font-size:1.05rem"><strong>Total Estimated Payroll: ' + esc(money(grandTotal)) + ' USD</strong></p>';
 
-      $('#prev').onclick = () => { history.replaceState(null, '', '#/payroll/' + addDays(anchor, -7)); render(); };
-      $('#next').onclick = () => { history.replaceState(null, '', '#/payroll/' + addDays(anchor, 7)); render(); };
-      $('#csv').onclick = () => {
+      qs('#prev').onclick = () => { history.replaceState(null, '', '#/payroll/' + addDays(anchor, -7)); render(); };
+      qs('#next').onclick = () => { history.replaceState(null, '', '#/payroll/' + addDays(anchor, 7)); render(); };
+      qs('#csv').onclick = () => {
         const lines = [['Employee', 'Email', 'Hourly Rate', 'Regular Hours', 'Overtime Hours', 'Double Time Hours', 'Total Hours', 'Estimated Gross Pay']];
         rows.forEach(r => lines.push([fullName(r.emp), r.emp.email, r.rate.toFixed(2), r.reg.toFixed(2), r.ot.toFixed(2), r.dbl.toFixed(2), r.totalHrs.toFixed(2), r.gross.toFixed(2)]));
         const csv = lines.map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
@@ -542,9 +542,9 @@ VIEWS.hiring = {
         (list.map(c => '<tr><td><strong>' + esc(c.full_name) + '</strong><br><small class="muted">' + esc(c.email) + (c.phone ? ' · ' + esc(c.phone) : '') + '</small></td><td>' + esc(c.role_applied) + '</td><td>' + esc(c.interview_at || 'Not set') + '</td><td><span class="pill ' + (c.status === 'Hired' ? 'approved' : 'pending') + '">' + esc(c.status) + '</span></td><td><small>' + esc(c.notes || '—') + '</small></td><td class="row"><button class="btn btn-sm" data-editc="' + c.id + '">Edit</button><button class="btn btn-sm btn-primary" data-hire="' + c.id + '">Hire</button></td></tr>').join('') || '<tr><td colspan="6" class="empty">No candidates yet. Click "Add candidate" to log an applicant or interview.</td></tr>') +
         '</tbody></table></div>';
 
-      $('#addCand').onclick = () => candModal(null);
-      $$('[data-editc]', el).forEach(b => b.onclick = () => candModal(list.find(x => x.id === b.dataset.editc)));
-      $$('[data-hire]', el).forEach(b => b.onclick = async () => {
+      qs('#addCand').onclick = () => candModal(null);
+      qsa('[data-editc]', el).forEach(b => b.onclick = () => candModal(list.find(x => x.id === b.dataset.editc)));
+      qsa('[data-hire]', el).forEach(b => b.onclick = async () => {
         const c = list.find(x => x.id === b.dataset.hire);
         if (!c) return;
         const parts = c.full_name.trim().split(' ');
@@ -570,7 +570,7 @@ VIEWS.hiring = {
           '<p><strong>' + esc(c.full_name) + '</strong> has been added to your Employees list!</p>' +
           '<div class="card" style="margin:.75rem 0"><p style="margin:0"><strong>Email:</strong> ' + esc(c.email) + '<br><strong>Temporary Password:</strong> <code>' + esc(tempPw) + '</code></p></div>' +
           '<button class="btn btn-primary" id="doneHire">Done</button>',
-          (r, cl) => { $('#doneHire').onclick = cl; }
+          (r, cl) => { qs('#doneHire').onclick = cl; }
         );
       });
 
@@ -580,4 +580,46 @@ VIEWS.hiring = {
           '<div class="row"><div class="field" style="flex:1"><label>Email</label><input id="c3" type="email" value="' + esc(c ? c.email : '') + '"></div><div class="field" style="flex:1"><label>Phone</label><input id="c4" value="' + esc(c ? c.phone : '') + '"></div></div>' +
           '<div class="row"><div class="field" style="flex:1"><label>Interview date &amp; time</label><input id="c5" value="' + esc(c ? c.interview_at : '') + '" placeholder="Fri Jan 2 at 2:00 PM"></div>' +
           '<div class="field" style="flex:1"><label>Status</label><select id="c6">' + ['New', 'Interview Scheduled', 'Interviewed', 'Offered', 'Hired', 'Rejected'].map(st => '<option' + (c && c.status === st ? ' selected' : '') + '>' + st + '</option>').join('') + '</select></div></div>' +
-          '<div class="field"><label>Interview
+          '<div class="field"><label>Interview notes</label><textarea id="c7" placeholder="Availability, experience, impressions...">' + esc(c ? c.notes : '') + '</textarea></div>' +
+          '<div class="row"><button class="btn btn-primary" id="cSave">Save</button>' + (c ? '<button class="btn btn-danger" id="cDel" style="margin-left:auto">Delete</button>' : '') + '</div>',
+          (root, close) => {
+            qs('#cSave').onclick = async () => {
+              const rec = {
+                full_name: qs('#c1').value.trim(),
+                role_applied: qs('#c2').value.trim() || 'Team Member',
+                email: qs('#c3').value.trim().toLowerCase(),
+                phone: qs('#c4').value.trim(),
+                interview_at: qs('#c5').value.trim(),
+                status: qs('#c6').value,
+                notes: qs('#c7').value.trim()
+              };
+              if (!rec.full_name || !rec.email) return toast('Name and email required.', 'warn');
+              if (DEMO) {
+                if (c) Object.assign(c, rec);
+                else DEMO.applicants.unshift({ id: 'ap' + Date.now(), ...rec });
+                close(); toast('Saved in demo.'); render(); return;
+              }
+              const { error } = c ? await sb.from('applicants').update(rec).eq('id', c.id) : await sb.from('applicants').insert(rec);
+              if (error) return toast(error.message, 'bad');
+              close(); toast('Saved.'); render();
+            };
+            if (c) qs('#cDel').onclick = async () => {
+              if (DEMO) { DEMO.applicants = DEMO.applicants.filter(x => x.id !== c.id); close(); toast('Deleted.'); render(); return; }
+              const { error } = await sb.from('applicants').delete().eq('id', c.id);
+              if (error) return toast(error.message, 'bad');
+              close(); toast('Deleted.'); render();
+            };
+          });
+      }
+    })();
+  }
+};
+
+VIEWS.timeoff = {
+  render(el) {
+    (async () => {
+      const mine = DEMO ? DEMO.time_off.filter(r => r.profile_id === ME.id) : (await sb.from('time_off').select('*').eq('profile_id', ME.id).order('from_date', { ascending: false })).data;
+      const waiting = can('timeoff') ? (DEMO ? DEMO.time_off.filter(r => r.status === 'pending') : (await sb.from('time_off').select('*, profiles(first_name,last_name)').eq('status', 'pending')).data) : [];
+      el.innerHTML = '<div class="spread"><h2>Time off</h2><button class="btn btn-primary" id="req">Request time off</button></div><h3>My requests</h3>' +
+        (((mine || []).length) ? '<ul class="list">' + mine.map(r => '<li>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + ' <span class="pill ' + r.status + '">' + esc(r.status) + '</span></li>').join('') + '</ul>' : '<p class="muted">Nothing requested.</p>') +
+        (can('timeoff') ? '<h3 style="margin-top:1.2rem">Waiting</h3>' + (((waiting || []).length) ? '<ul class="list">' + waiting.map(r => '<li><div><strong>' + esc(fullName(r.profiles)) + '</strong><br>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + '</div><div class="row"><button class="btn btn-sm" data-yes="' + r.id + '">
