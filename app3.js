@@ -168,28 +168,43 @@ function exitDemo() {
   renderAuth('login');
 }
 
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
+  ]);
+}
+
 async function loadContext() {
   if (DEMO) return true;
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) {
+  try {
+    const res = await withTimeout(sb.auth.getSession(), 3500);
+    const session = res && res.data ? res.data.session : null;
+    if (!session) {
+      ME = BIZ = null;
+      if (window.SL && window.SL.set) window.SL.set(null, null);
+      render();
+      return false;
+    }
+    const { data: p } = await withTimeout(sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle(), 4000);
+    ME = p || null;
+    if (window.SL && window.SL.set) window.SL.set(null, ME);
+    if (!ME || !ME.business_id) {
+      renderOnboard();
+      return false;
+    }
+    const { data: b } = await withTimeout(sb.from('businesses').select('*').eq('id', ME.business_id).maybeSingle(), 4000);
+    BIZ = b || null;
+    if (window.SL && window.SL.set) window.SL.set(BIZ, ME);
+    const { data: team } = await withTimeout(sb.from('profiles').select('*').eq('business_id', ME.business_id).eq('active', true).order('first_name'), 4000);
+    TEAM = team || [];
+    return true;
+  } catch (e) {
     ME = BIZ = null;
     if (window.SL && window.SL.set) window.SL.set(null, null);
-    render();
+    renderAuth('login');
     return false;
   }
-  const { data: p } = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
-  ME = p || null;
-  if (window.SL && window.SL.set) window.SL.set(null, ME);
-  if (!ME || !ME.business_id) {
-    renderOnboard();
-    return false;
-  }
-  const { data: b } = await sb.from('businesses').select('*').eq('id', ME.business_id).maybeSingle();
-  BIZ = b || null;
-  if (window.SL && window.SL.set) window.SL.set(BIZ, ME);
-  const { data: team } = await sb.from('profiles').select('*').eq('business_id', ME.business_id).eq('active', true).order('first_name');
-  TEAM = team || [];
-  return true;
 }
 
 /* ---------- auth screens ---------- */
@@ -269,7 +284,7 @@ function renderAuth(mode) {
     $('#go').onclick = async () => {
       const email = $('#l1').value.trim().toLowerCase();
       if (!email) return toast('Enter your email.', 'warn');
-      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/' });
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
       toast(error ? error.message : 'Reset link sent. Check your inbox.', error ? 'bad' : '');
     };
   }
@@ -1004,4 +1019,10 @@ window.addEventListener('hashchange', () => {
 
 setInterval(() => {
   if (!ME || DEMO) return;
-  if (Date.now() - idleAt > (Number(BIZ && BIZ.auto_
+  if (Date.now() - idleAt > (Number(BIZ && BIZ.auto_lock) || 15) * 60000) {
+    sb.auth.signOut();
+    toast('Locked after inactivity.');
+  }
+}, 30000);
+
+['click', 'keydown', '
