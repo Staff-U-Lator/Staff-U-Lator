@@ -1,75 +1,45 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Staff-U-Lator — Scheduling, Time Clock &amp; Timesheets</title>
-<meta name="description" content="Build a week of shifts in minutes, publish it to every phone, and let the clock count the hours. Workforce management for small business, from $19.99 a month.">
-<meta name="robots" content="index, follow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Staff-U-Lator — Team Scheduling &amp; Time Clock</title>
+<meta name="description" content="Schedule shifts, track employee hours, and manage time off from one screen.">
 <meta name="theme-color" content="#04211f">
-<meta name="color-scheme" content="light dark">
-<meta property="og:title" content="Staff-U-Lator">
-<meta property="og:description" content="The rota that stops eating your Sunday.">
-<meta property="og:image" content="https://staff-u-lator.netlify.app/icon-1024.png">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-1024.png" type="image/png" sizes="1024x1024">
-<link rel="apple-touch-icon" href="icon-1024.png">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Staff-U-Lator">
-<link rel="stylesheet" href="app.css?v=17">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-1024.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-1024.png">
+<link rel="stylesheet" href="app.css?v=18">
+<script>if(!location.hash)history.replaceState(null,'','#/')</script>
+<script src="theme-init.js?v=18"></script>
 <script>
-if (!window.location.hash) {
-  window.history.replaceState(null, '', '#/');
-}
-</script>
-<script src="theme-init.js?v=17"></script>
-<script>
-window.addEventListener('error', function (e) {
-  if (!document.body) return;
-  var d = document.createElement('div');
-  d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#dc2626;color:#fff;padding:10px 12px;font:13px system-ui;white-space:pre-wrap';
-  d.textContent = 'Error: ' + e.message + ' — line ' + e.lineno;
-  document.body.appendChild(d);
+window.addEventListener('error',e=>{
+  if(!document.body||!e.filename||!e.filename.startsWith(location.origin))return;
+  const b=document.createElement('div');
+  b.style.cssText='position:fixed;inset:0 0 auto;z-index:99999;background:#b91c1c;color:#fff;padding:8px 12px;font:13px sans-serif';
+  b.textContent='App error: '+e.message+' (line '+e.lineno+')';
+  document.body.append(b);
 });
 </script>
 </head>
 <body>
 <a class="sr" href="#app">Skip to app</a>
-<noscript><div class="noscript"><h1>Staff-U-Lator needs JavaScript</h1><p>Turn JavaScript on, then reload.</p></div></noscript>
+<noscript><div class="noscript"><h1>Enable JavaScript</h1><p>Staff-U-Lator requires JavaScript to run.</p></div></noscript>
 <div id="app"><div class="auth"><div class="card"><div class="spinner" style="margin:2rem auto"></div></div></div></div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <div id="modal-root"></div>
-
-<footer class="site-foot">
-  <div class="foot-inner">
-    <h2>Run the whole shift from one screen.</h2>
-    <p>Staff-U-Lator replaces the paper rota, the wall calendar and the group chat. Build the week in minutes, publish it everywhere at once, and let staff claim open shifts from their own phone. Hours, breaks and overtime look after themselves — so payroll stops being a surprise.</p>
-    <h3>What you get</h3>
-    <ul>
-      <li>Shift scheduling with conflict warnings</li>
-      <li>Open shifts your team can claim</li>
-      <li>Time clock with break tracking</li>
-      <li>Overtime and double time worked out for you</li>
-      <li>Time off with a clean approval trail</li>
-      <li>Backups so your data is never trapped</li>
-      <li>Installs on any phone, works offline</li>
-    </ul>
-    <h3>Common questions</h3>
-    <h4>What does it cost?</h4>
-    <p>$19.99 a month, or $199.99 a year and get two months free. Teams of three stay free forever, so you can try it on real shifts before paying a cent.</p>
-    <h4>Do employees need their own login?</h4>
-    <p>Yes, and it is theirs alone. Staff see their own schedule, their own hours and their own requests — nothing else.</p>
-    <h4>Does it work on a phone?</h4>
-    <p>That is where most of it happens. It installs to the home screen and runs offline once loaded.</p>
-    <h4>Who is it for?</h4>
-    <p>Cafés, restaurants, bars, salons, clinics, shops, warehouses, cleaning crews — any small team that runs on shifts.</p>
-    <p class="foot-meta">Staff-U-Lator · Simplifying employee scheduling and workforce management.</p>
-  </div>
-</footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="config.js?v=17"></script>
-<script src="help.js?v=17"></script>
-<script src="app3.js?v=17"></script>
-<script src="extras.js?v=17"></script>
+<footer class="site-foot"><div class="foot-inner">
+  <h2>Run every shift from one screen</h2>
+  <p>Build weekly rotas in minutes, share them straight to staff phones, and track clock-ins, breaks, and overtime automatically.</p>
+  <p class="foot-meta">Staff-U-Lator Workforce Management</p>
+</div></footer>
+<script src="https://jsdelivr.net"></script>
+<script src="config.js?v=18"></script>
+<script src="help.js?v=18"></script>
+<script src="app3.js?v=18"></script>
+<script src="extras.js?v=18"></script>
 </body>
 </html>
