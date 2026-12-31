@@ -50,7 +50,7 @@ function toast(msg, kind) {
   t.className = 'toast' + (kind ? ' ' + kind : '');
   t.textContent = msg;
   $('#toasts').append(t);
-  setTimeout(() => t.remove(), 3600);
+  setTimeout(() => t.remove(), 5000);
 }
 
 function modal(title, body, mount, wide) {
@@ -120,8 +120,11 @@ function withTimeout(promise, ms) {
 
 async function loadContext() {
   if (DEMO) return true;
+  if (location.hash.includes('error=')) {
+    history.replaceState(null, '', '#/');
+  }
   try {
-    const res = await withTimeout(sb.auth.getSession(), 3500);
+    const res = await withTimeout(sb.auth.getSession(), 8000);
     const session = res && res.data ? res.data.session : null;
     if (!session) {
       ME = BIZ = null;
@@ -129,14 +132,16 @@ async function loadContext() {
       render();
       return false;
     }
-    const { data: p } = await withTimeout(sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle(), 4000);
+    const { data: p, error: pErr } = await withTimeout(sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle(), 8000);
+    if (pErr) toast('Profile lookup issue: ' + pErr.message, 'bad');
     ME = p || null;
     if (window.SL && window.SL.set) window.SL.set(null, ME);
     if (!ME || !ME.business_id) { renderOnboard(); return false; }
-    const { data: b } = await withTimeout(sb.from('businesses').select('*').eq('id', ME.business_id).maybeSingle(), 4000);
+    const { data: b, error: bErr } = await withTimeout(sb.from('businesses').select('*').eq('id', ME.business_id).maybeSingle(), 8000);
+    if (bErr) toast('Business lookup issue: ' + bErr.message, 'bad');
     BIZ = b || null;
     if (window.SL && window.SL.set) window.SL.set(BIZ, ME);
-    const { data: team } = await withTimeout(sb.from('profiles').select('*').eq('business_id', ME.business_id).eq('active', true).order('first_name'), 4000);
+    const { data: team } = await withTimeout(sb.from('profiles').select('*').eq('business_id', ME.business_id).eq('active', true).order('first_name'), 8000);
     TEAM = team || [];
     return true;
   } catch (e) {
@@ -156,14 +161,15 @@ function renderAuth(mode) {
 
   $('#app').innerHTML = '<div class="auth"><div class="card">' +
     '<img class="bigmark" src="icon-1024.png" alt="Staff-U-Lator">' +
-    '<h1>STAFF-U-LATOR</h1><p class="muted">' + (m === 'signup' ? 'Two minutes to set up. No card needed.' : m === 'login' ? 'Log in to continue.' : 'We will email you a reset link.') + '</p>' +
+    '<h1>STAFF-U-LATOR</h1><p class="muted">' + (m === 'signup' ? 'Two minutes to set up. No card needed.' : m === 'login' ? 'Log in to continue.' : 'We will email you a reset link from Supabase Auth.') + '</p>' +
     (m === 'signup'
       ? '<div class="field"><label>Business name</label><input id="w1" placeholder="Bluebird Cafe"></div>' +
         '<div class="field"><label>Your name</label><input id="w2" placeholder="Sam Rivera"></div>' +
         '<div class="field"><label>Email</label><input id="w3" type="email" placeholder="you@example.com"></div>' +
         '<div class="field"><label>Password (8+ characters)</label><input id="w4" type="password"></div>' +
         '<button class="btn btn-primary" id="go" style="width:100%">Create business</button>' +
-        '<p class="muted" style="margin-top:.75rem;font-size:.85rem">Already have an account? <a href="#" id="toLogin">Log in</a></p>' + demoBlock
+        '<p class="muted" style="margin-top:.55rem;font-size:.78rem">Note: Your confirmation email will arrive from <strong>Supabase Auth</strong> (noreply@mail.app.supabase.io).</p>' +
+        '<p class="muted" style="margin-top:.65rem;font-size:.85rem">Already have an account? <a href="#" id="toLogin">Log in</a></p>' + demoBlock
       : m === 'login'
       ? '<div class="field"><label>Email</label><input id="l1" type="email"></div>' +
         '<div class="field"><label>Password</label><input id="l2" type="password"></div>' +
@@ -189,12 +195,11 @@ function renderAuth(mode) {
       const { error } = await sb.auth.signUp({ email, password: pw, options: { data: { first_name: parts[0], last_name: parts.slice(1).join(' ') } } });
       if (error) return toast(error.message, 'bad');
       const { data: { session } } = await sb.auth.getSession();
-      if (!session) return toast('Check your email to confirm, then log in.', 'warn');
+      if (!session) return toast('Check your inbox (and spam folder) for a confirmation email from Supabase Auth, then log in.', 'warn');
       const { error: e2 } = await sb.rpc('create_business', { biz_name: biz });
-      if (e2) return toast(e2.message, 'bad');
-      await loadContext();
-      history.replaceState(null, '', '#/dashboard');
-      render();
+      if (e2 && !String(e2.message).includes('already belong')) return toast(e2.message, 'bad');
+      const ok = await loadContext();
+      if (ok) { history.replaceState(null, '', '#/dashboard'); render(); }
     };
   }
   if (m === 'login') {
@@ -202,9 +207,8 @@ function renderAuth(mode) {
       const email = $('#l1').value.trim().toLowerCase(), pw = $('#l2').value;
       const { error } = await sb.auth.signInWithPassword({ email, password: pw });
       if (error) return toast(error.message, 'bad');
-      await loadContext();
-      history.replaceState(null, '', '#/dashboard');
-      render();
+      const ok = await loadContext();
+      if (ok) { history.replaceState(null, '', '#/dashboard'); render(); }
     };
     $('#go').onclick = submit;
     $('#l2').onkeydown = e => { if (e.key === 'Enter') submit(); };
@@ -214,7 +218,7 @@ function renderAuth(mode) {
       const email = $('#l1').value.trim().toLowerCase();
       if (!email) return toast('Enter your email.', 'warn');
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-      toast(error ? error.message : 'Reset link sent. Check your inbox.', error ? 'bad' : '');
+      toast(error ? error.message : 'Reset link sent from Supabase Auth. Check your inbox and spam folder.', error ? 'bad' : '');
     };
   }
 }
@@ -230,10 +234,12 @@ function renderOnboard() {
     const n = $('#b1').value.trim();
     if (!n) return toast('Enter a name.', 'warn');
     const { error } = await sb.rpc('create_business', { biz_name: n });
-    if (error) return toast(error.message, 'bad');
-    await loadContext();
-    history.replaceState(null, '', '#/dashboard');
-    render();
+    if (error && !String(error.message).includes('already belong')) return toast(error.message, 'bad');
+    const ok = await loadContext();
+    if (ok) {
+      history.replaceState(null, '', '#/dashboard');
+      render();
+    }
   };
 }
 
@@ -247,8 +253,8 @@ function renderReset() {
     const { error } = await sb.auth.updateUser({ password: pw });
     if (error) return toast(error.message, 'bad');
     toast('Password saved.');
-    await loadContext();
-    render();
+    const ok = await loadContext();
+    if (ok) render();
   };
 }
 
@@ -667,22 +673,4 @@ function render() {
   const el = $('#content');
   if (DEMO) {
     el.innerHTML = '<div class="banner warn" style="display:flex;justify-content:space-between;align-items:center;gap:1rem"><span><strong>Demo Mode:</strong> You are viewing a sample business (Bluebird Cafe).</span><button class="btn btn-sm" id="exitDemoBtn">Exit Demo</button></div>';
-    $('#exitDemoBtn').onclick = () => exitDemo();
-  } else if (!planOk() && ME.role === 'owner') {
-    el.innerHTML = '<div class="banner warn">You are on the free plan — three team members and one week of schedule. <a href="#/billing">Upgrade for unlimited</a>.</div>';
-  }
-  const view = VIEWS[r] || VIEWS.dashboard;
-  if (view.guard && !view.guard()) { el.insertAdjacentHTML('beforeend', '<p>You do not have access to that page.</p>'); return; }
-  const holder = document.createElement('div');
-  el.append(holder);
-  view.render(holder);
-}
-
-/* ---------- boot ---------- */
-sb.auth.onAuthStateChange(evt => {
-  if (DEMO) return;
-  if (evt === 'PASSWORD_RECOVERY') renderReset();
-  if (evt === 'SIGNED_OUT') { ME = BIZ = null; render(); }
-});
-window.addEventListener('hashchange', () => render());
-(async () => { const ok = await loadContext(); if (ok) render(); })();
+    $('#exitDemoBtn').
