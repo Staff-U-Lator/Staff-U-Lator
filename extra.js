@@ -1,6 +1,6 @@
 'use strict';
 window.registerExtras = function (VIEWS, ctx) {
-  const { sb, qs, qsa, esc, money, num, avatar, fullName, can, toast, modal, loadContext, render, todayISO, addDays, startOfWeek, fmtDate, hrsOf, route } = ctx;
+  const { sb, qs, qsa, esc, money, num, avatar, fullName, can, toast, modal, loadContext, todayISO, addDays, startOfWeek, fmtDate, hrsOf, route, logo, renderAuth, renderReset, exitDemo } = ctx;
 
   VIEWS.payroll = {
     guard: () => can('payrates') || can('timesheets'),
@@ -31,8 +31,8 @@ window.registerExtras = function (VIEWS, ctx) {
           rows.map(r => '<tr><td>' + avatar(r.emp) + ' ' + esc(fullName(r.emp)) + '</td><td>' + esc(money(r.rate)) + '</td><td>' + num(r.reg) + '</td><td>' + num(r.ot) + '</td><td>' + num(r.dbl) + '</td><td>' + num(r.totalHrs) + '</td><td><strong>' + esc(money(r.gross)) + '</strong></td></tr>').join('') +
           '</tbody></table></div><p style="margin-top:.75rem;font-size:1.05rem"><strong>Total Estimated Payroll: ' + esc(money(grandTotal)) + ' USD</strong></p>';
 
-        qs('#prev').onclick = () => { history.replaceState(null, '', '#/payroll/' + addDays(anchor, -7)); render(); };
-        qs('#next').onclick = () => { history.replaceState(null, '', '#/payroll/' + addDays(anchor, 7)); render(); };
+        qs('#prev').onclick = () => { history.replaceState(null, '', '#/payroll/' + addDays(anchor, -7)); window.render(); };
+        qs('#next').onclick = () => { history.replaceState(null, '', '#/payroll/' + addDays(anchor, 7)); window.render(); };
         qs('#csv').onclick = () => {
           const lines = [['Employee', 'Email', 'Hourly Rate', 'Regular Hours', 'Overtime Hours', 'Double Time Hours', 'Total Hours', 'Estimated Gross Pay']];
           rows.forEach(r => lines.push([fullName(r.emp), r.emp.email, r.rate.toFixed(2), r.reg.toFixed(2), r.ot.toFixed(2), r.dbl.toFixed(2), r.totalHrs.toFixed(2), r.gross.toFixed(2)]));
@@ -68,13 +68,13 @@ window.registerExtras = function (VIEWS, ctx) {
           if (DEMO) {
             c.status = 'Hired';
             TEAM.push({ id: 'demo-' + Date.now(), business_id: 'demo-biz', first_name: first, last_name: last, email: c.email, role: 'employee', rate: 18, active: true, perms: {} });
-            toast(c.full_name + ' hired in demo!'); render(); return;
+            toast(c.full_name + ' hired in demo!'); window.render(); return;
           }
           const { data: tempPw, error } = await sb.rpc('add_team_member', { p_email: c.email.trim().toLowerCase(), p_first_name: first, p_last_name: last, p_role: 'employee', p_rate: 0, p_perms: {} });
           if (error) return toast(error.message, 'bad');
           await sb.from('applicants').update({ status: 'Hired' }).eq('id', c.id);
           await loadContext();
-          render();
+          window.render();
           modal('Candidate Hired!', '<p><strong>' + esc(c.full_name) + '</strong> has been added to your Employees list!</p><div class="card" style="margin:.75rem 0"><p style="margin:0"><strong>Email:</strong> ' + esc(c.email) + '<br><strong>Temporary Password:</strong> <code>' + esc(tempPw) + '</code></p></div><button class="btn btn-primary" id="doneHire">Done</button>', (r, cl) => { qs('#doneHire').onclick = cl; });
         });
 
@@ -90,20 +90,68 @@ window.registerExtras = function (VIEWS, ctx) {
               qs('#cSave').onclick = async () => {
                 const rec = { full_name: qs('#c1').value.trim(), role_applied: qs('#c2').value.trim() || 'Team Member', email: qs('#c3').value.trim().toLowerCase(), phone: qs('#c4').value.trim(), interview_at: qs('#c5').value.trim(), status: qs('#c6').value, notes: qs('#c7').value.trim() };
                 if (!rec.full_name || !rec.email) return toast('Name and email required.', 'warn');
-                if (DEMO) { if (c) Object.assign(c, rec); else DEMO.applicants.unshift(Object.assign({ id: 'ap' + Date.now() }, rec)); close(); toast('Saved in demo.'); render(); return; }
+                if (DEMO) { if (c) Object.assign(c, rec); else DEMO.applicants.unshift(Object.assign({ id: 'ap' + Date.now() }, rec)); close(); toast('Saved in demo.'); window.render(); return; }
                 const { error } = c ? await sb.from('applicants').update(rec).eq('id', c.id) : await sb.from('applicants').insert(rec);
                 if (error) return toast(error.message, 'bad');
-                close(); toast('Saved.'); render();
+                close(); toast('Saved.'); window.render();
               };
               if (c) qs('#cDel').onclick = async () => {
-                if (DEMO) { DEMO.applicants = DEMO.applicants.filter(x => x.id !== c.id); close(); toast('Deleted.'); render(); return; }
+                if (DEMO) { DEMO.applicants = DEMO.applicants.filter(x => x.id !== c.id); close(); toast('Deleted.'); window.render(); return; }
                 const { error } = await sb.from('applicants').delete().eq('id', c.id);
                 if (error) return toast(error.message, 'bad');
-                close(); toast('Deleted.'); render();
+                close(); toast('Deleted.'); window.render();
               };
             });
         }
       })();
     }
   };
+
+  const NAV = [
+    ['dashboard', 'Dashboard', '▦'], ['schedule', 'Schedule', '▤'], ['employees', 'Employees', '☰'],
+    ['hiring', 'Hiring', '✦'], ['timeclock', 'Time clock', '◷'], ['timesheets', 'Timesheets', '▥'],
+    ['payroll', 'Payroll', String.fromCharCode(36)], ['timeoff', 'Time off', '✈'], ['announce', 'Announcements', '✉'],
+    ['settings', 'Settings', '⚙'], ['me', 'My account', '☺']
+  ];
+
+  window.render = function () {
+    const ME = window.__ME(), BIZ = window.__BIZ(), DEMO = window.__DEMO();
+    if (!ME) { if (!BIZ) renderAuth('login'); return; }
+    if (window.__clockTimer) { clearInterval(window.__clockTimer); window.__clockTimer = null; }
+    const r = route()[0] || 'dashboard';
+    const links = NAV.map(([id, label, ic]) => '<a class="navlink' + (r === id ? ' active' : '') + '" href="#/' + id + '"><span class="ic">' + ic + '</span>' + esc(label) + '</a>').join('');
+    qs('#app').innerHTML = '<div class="shell"><aside class="sidebar" id="sb"><div class="brand"><img class="mark" src="' + esc(logo()) + '" alt="">Staff-U-Lator</div>' + links + '</aside>' +
+      '<div class="main"><div class="topbar"><button class="icon-btn hamburger" id="hbg">☰</button><div class="bizname">' + esc(BIZ ? BIZ.name : '') + '</div>' +
+      '<div class="row" style="margin-left:auto"><button class="btn btn-sm" id="topSignOut">' + (DEMO ? 'Exit Demo' : 'Sign out') + '</button>' + avatar(ME) + '</div></div>' +
+      '<div class="content" id="content"></div></div></div>';
+    qs('#hbg').onclick = () => qs('#sb').classList.toggle('open');
+    qs('#topSignOut').onclick = async () => { if (DEMO) return exitDemo(); await sb.auth.signOut(); window.__setCtx(null, null); window.render(); };
+    qsa('.navlink', qs('#sb')).forEach(a => a.onclick = e => {
+      e.preventDefault();
+      qs('#sb').classList.remove('open');
+      history.replaceState(null, '', a.getAttribute('href'));
+      window.render();
+    });
+    const el = qs('#content');
+    const planOk = BIZ && (BIZ.sub_status === 'active' || BIZ.sub_status === 'trialing' || BIZ.plan === 'comp');
+    if (DEMO) {
+      el.innerHTML = '<div class="banner warn" style="display:flex;justify-content:space-between;align-items:center;gap:1rem"><span><strong>Demo Mode:</strong> You are viewing a sample business (Bluebird Cafe).</span><button class="btn btn-sm" id="exitDemoBtn">Exit Demo</button></div>';
+      qs('#exitDemoBtn').onclick = () => exitDemo();
+    } else if (!planOk && ME.role === 'owner') {
+      el.innerHTML = '<div class="banner warn">You are on the free plan — three team members and one week of schedule. <a href="#/billing">Upgrade for unlimited</a>.</div>';
+    }
+    const view = VIEWS[r] || VIEWS.dashboard;
+    if (view.guard && !view.guard()) { el.insertAdjacentHTML('beforeend', '<p>You do not have access to that page.</p>'); return; }
+    const holder = document.createElement('div');
+    el.append(holder);
+    view.render(holder);
+  };
+
+  sb.auth.onAuthStateChange(evt => {
+    if (window.__DEMO()) return;
+    if (evt === 'PASSWORD_RECOVERY') renderReset();
+    if (evt === 'SIGNED_OUT') { window.__setCtx(null, null); window.render(); }
+  });
+  window.addEventListener('hashchange', () => window.render());
+  (async () => { const ok = await loadContext(); if (ok) window.render(); })();
 };
