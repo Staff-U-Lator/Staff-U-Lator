@@ -424,7 +424,8 @@ VIEWS.employees = {
               const email = $('#f3').value.trim().toLowerCase();
               if (!email) return toast('Email required.', 'warn');
               const { data: { session } } = await sb.auth.getSession();
-              const res = await fetch('/.netlify/functions/invite', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ email, first_name: $('#f1').value.trim(), last_name: $('#f2').value.trim(), role: $('#f5').value, rate: Number($('#f4').value) || 0, perms }) });
+              const inviteUrl = 'https://' + 'staff-u-lator.netlify.app/.netlify/functions/invite';
+              const res = await fetch(inviteUrl, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ email, first_name: $('#f1').value.trim(), last_name: $('#f2').value.trim(), role: $('#f5').value, rate: Number($('#f4').value) || 0, perms }) });
               const out = await res.json();
               if (!res.ok) return toast(out.error || 'Could not add.', 'bad');
               close(); toast('Added. Temp password: ' + out.password, ''); await loadContext(); render();
