@@ -61,7 +61,7 @@ function fmtTime(t) {
   return h + ':' + pad(m || 0) + ' ' + (h0 < 12 ? 'AM' : 'PM');
 }
 
-let ME = null, BIZ = null, TEAM = [], DEMO = null, idleAt = Date.now();
+let ME = null, BIZ = null, TEAM = [], DEMO = null;
 const PERMS = ['employees', 'schedule', 'timeoff', 'timesheets', 'payrates', 'settings', 'announce'];
 const can = what => {
   if (!ME) return false;
@@ -129,7 +129,7 @@ function startDemo() {
     ]
   };
   if (window.SL && window.SL.set) window.SL.set(BIZ, ME);
-  location.hash = '#/dashboard';
+  history.replaceState(null, '', '#/dashboard');
   render();
   toast('Interactive demo loaded! Explore freely.');
 }
@@ -140,6 +140,7 @@ function exitDemo() {
   BIZ = null;
   TEAM = [];
   if (window.SL && window.SL.set) window.SL.set(null, null);
+  history.replaceState(null, '', '#/');
   renderAuth('login');
 }
 
@@ -233,7 +234,7 @@ function renderAuth(mode) {
       const { error: e2 } = await sb.rpc('create_business', { biz_name: biz });
       if (e2) return toast(e2.message, 'bad');
       await loadContext();
-      location.hash = '#/dashboard';
+      history.replaceState(null, '', '#/dashboard');
       render();
     };
   }
@@ -243,7 +244,7 @@ function renderAuth(mode) {
       const { error } = await sb.auth.signInWithPassword({ email, password: pw });
       if (error) return toast(error.message, 'bad');
       await loadContext();
-      location.hash = '#/dashboard';
+      history.replaceState(null, '', '#/dashboard');
       render();
     };
     $('#go').onclick = submit;
@@ -276,7 +277,7 @@ function renderOnboard() {
     const { error } = await sb.rpc('create_business', { biz_name: n });
     if (error) return toast(error.message, 'bad');
     await loadContext();
-    location.hash = '#/dashboard';
+    history.replaceState(null, '', '#/dashboard');
     render();
   };
 }
@@ -373,7 +374,10 @@ VIEWS.schedule = {
         (drafts ? '<p class="banner warn">' + drafts + ' draft shift(s) not visible to staff yet.</p>' : '') +
         '<div class="schedwrap"><table class="sched"><thead><tr><th>Employee</th>' + days.map(d => '<th>' + esc(fmtDate(d)) + '</th>').join('') + '</tr></thead><tbody>' + rows + openRow + '</tbody></table></div>';
 
-      const go = d => { location.hash = '#/schedule/' + d; };
+      const go = d => {
+        history.replaceState(null, '', '#/schedule/' + d);
+        render();
+      };
       $('#prev').onclick = () => go(addDays(anchor, -7));
       $('#next').onclick = () => go(addDays(anchor, 7));
       $('#today').onclick = () => go(startOfWeek(todayISO(), BIZ.week_start));
@@ -503,7 +507,8 @@ VIEWS.employees = {
       $('#add').onclick = () => {
         if (!DEMO && !planOk() && (team || []).length >= limit) {
           toast('Free plan allows up to 3 team members. Upgrade to Pro for unlimited staff.', 'warn');
-          location.hash = '#/billing';
+          history.replaceState(null, '', '#/billing');
+          render();
           return;
         }
         edit(null);
@@ -684,8 +689,8 @@ VIEWS.timesheets = {
         (list.map(p => '<tr><td>' + esc(fullName(p.profiles)) + '</td><td>' + esc(fmtDate(p.date)) + '</td><td>' + esc(fmtTime(p.clock_in)) + '</td><td>' + (p.clock_out ? esc(fmtTime(p.clock_out)) : '—') + '</td><td>' + (p.clock_out ? num(hrsOf(p.clock_in, p.clock_out, p.breaks)) : '—') + '</td><td><span class="pill ' + p.status + '">' + esc(p.status) + '</span></td><td><button class="btn btn-sm" data-ap="' + p.id + '">' + (p.status === 'approved' ? 'Undo' : 'Approve') + '</button></td></tr>').join('') || '<tr><td colspan="7" class="empty">Nothing this week.</td></tr>') +
         '</tbody></table></div><p class="muted" style="margin-top:.5rem">Total ' + num(total) + ' hours.</p>';
 
-      $('#prev').onclick = () => location.hash = '#/timesheets/' + addDays(anchor, -7);
-      $('#next').onclick = () => location.hash = '#/timesheets/' + addDays(anchor, 7);
+      $('#prev').onclick = () => { history.replaceState(null, '', '#/timesheets/' + addDays(anchor, -7)); render(); };
+      $('#next').onclick = () => { history.replaceState(null, '', '#/timesheets/' + addDays(anchor, 7)); render(); };
       $('#all').onclick = async () => {
         const ids = list.filter(p => p.clock_out).map(p => p.id);
         if (!ids.length) return;
@@ -937,23 +942,4 @@ function render() {
   const r = route()[0] || 'dashboard';
   const links = NAV.map(([id, label, ic]) => '<a class="navlink' + (r === id ? ' active' : '') + '" href="#/' + id + '"><span class="ic">' + ic + '</span>' + esc(label) + '</a>').join('');
   $('#app').innerHTML = '<div class="shell"><aside class="sidebar" id="sb"><div class="brand"><img class="mark" src="' + esc(logo()) + '" alt="">Staff-U-Lator</div>' + links + '</aside>' +
-    '<div class="main"><div class="topbar"><button class="icon-btn hamburger" id="hbg">☰</button><div class="bizname">' + esc(BIZ ? BIZ.name : '') + '</div><div style="margin-left:auto">' + avatar(ME) + '</div></div>' +
-    '<div class="content" id="content"></div></div></div>';
-  $('#hbg').onclick = () => $('#sb').classList.toggle('open');
-  $$('.navlink').forEach(a => a.onclick = () => $('#sb').classList.remove('open'));
-  const el = $('#content');
-  if (DEMO) {
-    el.innerHTML = '<div class="banner warn" style="display:flex;justify-content:space-between;align-items:center;gap:1rem"><span><strong>Demo Mode:</strong> You are viewing a sample business (Bluebird Cafe).</span><button class="btn btn-sm" id="exitDemoBtn">Exit Demo</button></div>';
-    $('#exitDemoBtn').onclick = () => exitDemo();
-  } else if (!planOk() && ME.role === 'owner') {
-    el.innerHTML = '<div class="banner warn">You are on the free plan — three team members and one week of schedule. <a href="#/billing">Upgrade for unlimited</a>.</div>';
-  }
-  const view = VIEWS[r] || VIEWS.dashboard;
-  if (view.guard && !view.guard()) {
-    el.insertAdjacentHTML('beforeend', '<p>You do not have access to that page.</p>');
-    return;
-  }
-  const holder = document.createElement('div');
-  el.append(holder);
-  view.render(holder);
-}
+    '<div class="main"><div class
