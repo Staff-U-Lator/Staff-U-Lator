@@ -155,7 +155,7 @@ function renderAuth(mode) {
     '<button class="btn" id="demo" style="width:100%">Try live demo (no login required)</button>' +
     '<p class="muted" style="margin-top:.45rem;font-size:.8rem">Explore a sample cafe with shifts &amp; time clock.</p></div>';
   qs('#app').innerHTML = '<div class="auth"><div class="card"><img class="bigmark" src="icon-1024.png" alt="Staff-U-Lator"><h1>STAFF-U-LATOR</h1><p class="muted">' +
-    (m === 'signup' ? 'Two minutes to set up. No card needed.' : m === 'login' ? 'Log in to continue.' : m === 'resend' ? 'Enter your email for a new link.' : 'We will email you a reset link.') + '</p>' +
+    (m === 'signup' ? 'Two minutes to set up. No card needed.' : m === 'login' ? 'Log in to continue.' : 'We will email you a reset link.') + '</p>' +
     (m === 'signup'
       ? '<div class="field"><label>Business name</label><input id="w1" placeholder="Bluebird Cafe"></div>' +
         '<div class="field"><label>Your name</label><input id="w2" placeholder="Sam Rivera"></div>' +
@@ -167,17 +167,16 @@ function renderAuth(mode) {
       ? '<div class="field"><label>Email</label><input id="l1" type="email"></div>' +
         '<div class="field"><label>Password</label><input id="l2" type="password"></div>' +
         '<button class="btn btn-primary" id="go" style="width:100%">Log in</button>' +
-        '<p class="muted" style="margin-top:.75rem;font-size:.85rem"><a href="#" id="toForgot">Forgot your password?</a> · <a href="#" id="toResend">Resend confirmation email</a></p>' +
+        '<p class="muted" style="margin-top:.75rem;font-size:.85rem"><a href="#" id="toForgot">Forgot your password?</a></p>' +
         '<p class="muted" style="font-size:.85rem">New here? <a href="#" id="toSignup">Create a business</a></p>' + demoBlock
       : '<div class="field"><label>Email</label><input id="l1" type="email"></div>' +
-        '<button class="btn btn-primary" id="go" style="width:100%">' + (m === 'resend' ? 'Resend confirmation email' : 'Send reset link') + '</button>' +
+        '<button class="btn btn-primary" id="go" style="width:100%">Send reset link</button>' +
         '<p class="muted" style="margin-top:.75rem;font-size:.85rem"><a href="#" id="toLogin">Back to log in</a></p>') +
     '</div></div>';
 
   if (qs('#toLogin')) qs('#toLogin').onclick = e => { e.preventDefault(); renderAuth('login'); };
   if (qs('#toSignup')) qs('#toSignup').onclick = e => { e.preventDefault(); renderAuth('signup'); };
   if (qs('#toForgot')) qs('#toForgot').onclick = e => { e.preventDefault(); renderAuth('forgot'); };
-  if (qs('#toResend')) qs('#toResend').onclick = e => { e.preventDefault(); renderAuth('resend'); };
   if (qs('#demo')) qs('#demo').onclick = () => startDemo();
 
   if (m === 'signup') {
@@ -195,7 +194,7 @@ function renderAuth(mode) {
         return;
       }
       const { data: { session } } = await sb.auth.getSession();
-      if (!session) return toast('Check your inbox for a confirmation email, then log in.', 'warn');
+      if (!session) return toast('Check your inbox, then log in.', 'warn');
       const { error: e2 } = await sb.rpc('create_business', { biz_name: biz });
       if (e2 && !String(e2.message).includes('already belong')) return toast(e2.message, 'bad');
       const ok = await loadContext();
@@ -219,14 +218,6 @@ function renderAuth(mode) {
       if (!email) return toast('Enter your email.', 'warn');
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
       toast(error ? error.message : 'Reset link sent. Check your inbox and spam folder.', error ? 'bad' : '');
-    };
-  }
-  if (m === 'resend') {
-    qs('#go').onclick = async () => {
-      const email = qs('#l1').value.trim().toLowerCase();
-      if (!email) return toast('Enter your email.', 'warn');
-      const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin + location.pathname } });
-      toast(error ? error.message : 'Confirmation email resent. Check your inbox and spam folder.', error ? 'bad' : '');
     };
   }
 }
