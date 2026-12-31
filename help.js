@@ -19,15 +19,15 @@
       '<p>Click <strong>Try live demo (no login required)</strong> right below the login form to explore <strong>Bluebird Cafe</strong> as an owner.</p>' +
       '<p>You can test adding/dragging shifts, claiming open shifts, clocking in and out, approving timesheets, and posting announcements. Changes stay in memory and reset when you press <strong>Exit Demo</strong> or reload.</p>'),
 
-    A('account', 'Create your account & business', 'signup register account create business onboarding',
-      '<p>On the login card, select <strong>Create a business</strong> and enter your business name, your name, email, and a password (8+ characters).</p>' +
-      '<p>If email confirmation is turned on, click the link in your inbox first, then log in to finish naming your workspace.</p>'),
+    A('account', 'Create your account & business', 'signup register account create business onboarding instant',
+      '<p>On the home page, enter your business name, your name, email, and a password (8+ characters) and click <strong>Create business</strong>.</p>' +
+      '<p>Your workspace is created immediately—no waiting for a confirmation email—so you can start setting up your team and schedule right away.</p>'),
 
-    A('login', 'Log in & auto-lock security', 'login sign in password auto lock timeout session',
-      '<p>Enter your email and password and click <strong>Log in</strong>. For shared shop tablets or front-desk screens, sessions automatically lock after <strong>15 minutes</strong> of inactivity (adjustable in Settings).</p>'),
+    A('login', 'Log in & security', 'login sign in password session account',
+      '<p>Already created your business? Click <strong>Log in</strong> below the signup button, enter your email and password, and click <strong>Log in</strong> to open your dashboard.</p>'),
 
     A('forgot', 'Forgot your password', 'forgot reset recover locked out email link',
-      '<p>Click <strong>Forgot your password?</strong> on the login screen and enter your email address. You will receive a password reset link from Supabase—open it to choose a new password.</p>'),
+      '<p>Click <strong>Forgot your password?</strong> on the login screen and enter your email address. You will receive a password reset link from Supabase Auth—open it to choose a new password.</p>'),
 
     A('addstaff', 'Add employees & set permissions', 'add employee staff hire new person invite role manager',
       '<p>Go to <strong>Employees → Add employee</strong> to enter a team member’s name, email, hourly pay rate, and role:</p>' +
@@ -55,7 +55,7 @@
       '<p>Any active team member can claim it directly from their <strong>Dashboard</strong> with one tap.</p>'),
 
     A('clock', 'How do time clock, breaks & overtime work?', 'clock in out time punch break overtime double time hours',
-      '<p>Staff open <strong>Time clock</strong> and tap <strong>Clock in</strong> when their shift starts:</p>' +
+      '<p>Staff open <strong>Time clock</strong> to see the live current time and tap <strong>Clock in</strong> when their shift starts:</p>' +
       '<ul>' +
       '<li><strong>Break tracking:</strong> Tap <strong>Start break</strong> and <strong>End break</strong> during unpaid breaks.</li>' +
       '<li><strong>Overtime &amp; double time:</strong> Configure your daily overtime threshold (default 8h) and double-time threshold (default 12h) in <strong>Settings</strong>.</li>' +
@@ -92,11 +92,11 @@
   const SUGGEST = [
     'Take a quick 5-step tour',
     'Try the live demo (no login)',
+    'Create your account & business',
     'How do I build & publish a schedule?',
     'How do open shifts & claiming work?',
     'How do time clock, breaks & overtime work?',
     'How do I approve timesheets & time off?',
-    'How do I back up data or install on my phone?',
     'Compare Free vs. Pro plans ($19.99 USD/mo)'
   ];
 
