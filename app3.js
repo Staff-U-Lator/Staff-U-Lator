@@ -32,7 +32,15 @@ function fmtTime(t) {
   return h + ':' + pad(m || 0) + ' ' + (h0 < 12 ? 'AM' : 'PM');
 }
 
-let ME = null, BIZ = null, TEAM = [], DEMO = null;
+function fmtLiveClock() {
+  const d = new Date();
+  const h0 = d.getHours(), m = pad(d.getMinutes()), sec = pad(d.getSeconds());
+  if (BIZ && BIZ.time_format === '24') return pad(h0) + ':' + m + ':' + sec;
+  const h = h0 % 12 || 12;
+  return h + ':' + m + ':' + sec + ' ' + (h0 < 12 ? 'AM' : 'PM');
+}
+
+let ME = null, BIZ = null, TEAM = [], DEMO = null, clockTimer = null;
 const PERMS = ['employees', 'schedule', 'timeoff', 'timesheets', 'payrates', 'settings', 'announce'];
 const can = what => !ME ? false : ME.role === 'owner' ? true : ME.role === 'manager' ? !!(ME.perms || {})[what] : false;
 const planOk = () => BIZ && (BIZ.sub_status === 'active' || BIZ.sub_status === 'trialing' || BIZ.plan === 'comp');
@@ -100,6 +108,7 @@ function startDemo() {
 
 function exitDemo() {
   DEMO = null; ME = null; BIZ = null; TEAM = [];
+  if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
   if (window.SL && window.SL.set) window.SL.set(null, null);
   history.replaceState(null, '', '#/');
   renderAuth('login');
@@ -439,13 +448,20 @@ VIEWS.employees = {
 VIEWS.timeclock = {
   render(el) {
     const t = todayISO();
+    if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
     (async () => {
       let p = DEMO ? (DEMO.punches.find(x => x.profile_id === ME.id && x.date === t && !x.clock_out) || null) : (await sb.from('punches').select('*').eq('profile_id', ME.id).eq('date', t).is('clock_out', null).maybeSingle()).data;
       let done = DEMO ? DEMO.punches.filter(x => x.profile_id === ME.id && x.date === t && x.clock_out) : (await sb.from('punches').select('*').eq('profile_id', ME.id).eq('date', t).not('clock_out', 'is', null)).data;
       el.innerHTML = '<h2>Time clock</h2><p class="muted">' + esc(fmtLong(t)) + '</p>' +
-        '<div class="card"><div class="bigclock" id="clk">' + (p ? esc(fmtTime(p.clock_in)) : '—') + '</div>' +
-        (p ? '<p class="muted">Clocked in since ' + esc(fmtTime(p.clock_in)) + '</p><div class="row"><button class="btn btn-primary" id="out">Clock out</button><button class="btn" id="brk">' + (p.breaks && p.breaks.length && !p.breaks[p.breaks.length - 1].out ? 'End break' : 'Start break') + '</button></div>' : '<button class="btn btn-primary" id="in">Clock in</button>') +
+        '<div class="card"><div class="bigclock" id="clk">' + esc(fmtLiveClock()) + '</div>' +
+        (p ? '<p class="muted">Clocked in since <strong>' + esc(fmtTime(p.clock_in)) + '</strong></p><div class="row"><button class="btn btn-primary" id="out">Clock out</button><button class="btn" id="brk">' + (p.breaks && p.breaks.length && !p.breaks[p.breaks.length - 1].out ? 'End break' : 'Start break') + '</button></div>' : '<p class="muted">Currently clocked out</p><button class="btn btn-primary" id="in">Clock in</button>') +
         '</div>' + ((done || []).length ? '<div class="card" style="margin-top:1rem"><h3>Finished today</h3><ul class="list">' + done.map(x => '<li>' + esc(fmtTime(x.clock_in)) + ' – ' + esc(fmtTime(x.clock_out)) + ' · ' + num(hrsOf(x.clock_in, x.clock_out, x.breaks)) + ' h</li>').join('') + '</ul></div>' : '');
+
+      clockTimer = setInterval(() => {
+        const c = document.getElementById('clk');
+        if (c) c.textContent = fmtLiveClock();
+        else { clearInterval(clockTimer); clockTimer = null; }
+      }, 1000);
 
       if ($('#in')) $('#in').onclick = async () => {
         if (DEMO) { DEMO.punches.push({ id: 'p' + Date.now(), profile_id: ME.id, profiles: ME, date: t, clock_in: nowHHMM(), clock_out: null, breaks: [], status: 'pending' }); toast('Clocked in.'); render(); return; }
@@ -635,6 +651,7 @@ const NAV = [
 
 function render() {
   if (!ME) { if (!BIZ) renderAuth('login'); return; }
+  if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
   const r = route()[0] || 'dashboard';
   const links = NAV.map(([id, label, ic]) => '<a class="navlink' + (r === id ? ' active' : '') + '" href="#/' + id + '"><span class="ic">' + ic + '</span>' + esc(label) + '</a>').join('');
   $('#app').innerHTML = '<div class="shell"><aside class="sidebar" id="sb"><div class="brand"><img class="mark" src="' + esc(logo()) + '" alt="">Staff-U-Lator</div>' + links + '</aside>' +
