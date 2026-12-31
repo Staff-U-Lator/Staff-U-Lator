@@ -51,10 +51,7 @@
 
   const s = document.createElement('style'); s.textContent = CSS; document.head.append(s);
 
-  function killBadge() {
-    const f = document.getElementById('nl-badge-frame');
-    if (f) f.style.display = 'none';
-  }
+  const killBadge = () => { const f = document.getElementById('nl-badge-frame'); if (f) f.style.display = 'none'; };
 
   function buildLanding() {
     const auth = document.querySelector('.auth');
@@ -83,24 +80,6 @@
       const f = document.getElementById('w1') || document.getElementById('l1');
       card.scrollIntoView({ behavior: 'smooth', block: 'center' });
       if (f) setTimeout(() => f.focus(), 350);
-    };
-  }
-
-  function wireDemo() {
-    const d = document.getElementById('demo');
-    if (!d || d.dataset.wired) return;
-    d.dataset.wired = '1';
-    d.onclick = async () => {
-      d.disabled = true; d.textContent = 'Loading demo…';
-      const c = window.supabase.createClient(window.SUPA_URL, window.SUPA_ANON);
-      const { error } = await c.auth.signInWithPassword({ email: window.DEMO_EMAIL, password: window.DEMO_PASS });
-      if (error) {
-        d.disabled = false; d.textContent = 'Try the demo';
-        alert('The demo account is not set up yet.');
-        return;
-      }
-      location.hash = '#/dashboard';
-      location.reload();
     };
   }
 
@@ -205,7 +184,7 @@
     f.append(d);
   }
 
-  new MutationObserver(() => { killBadge(); buildLanding(); wireDemo(); stripLimitsChip(); injectNav(); injectLegal(); })
+  new MutationObserver(() => { killBadge(); buildLanding(); stripLimitsChip(); injectNav(); injectLegal(); })
     .observe(document.body, { childList: true, subtree: true });
   window.addEventListener('hashchange', draw);
   killBadge(); setTimeout(() => { killBadge(); draw(); }, 120);
