@@ -32,7 +32,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-1024.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-1024.png">
-<link rel="stylesheet" href="app.css?v=26">
+<link rel="stylesheet" href="app.css?v=27">
 
 <!-- Structured Data for Google Rich Results -->
 <script type="application/ld+json">
@@ -63,7 +63,7 @@ if('serviceWorker' in navigator){
   });
 }
 </script>
-<script src="theme-init.js?v=26"></script>
+<script src="theme-init.js?v=27"></script>
 </head>
 <body>
 <a class="sr" href="#app">Skip to app</a>
@@ -78,7 +78,7 @@ if('serviceWorker' in navigator){
 </div></footer>
 <script>
 (function(){
-  const files = ['config.js?v=26', 'help.js?v=26', 'extra.js?v=26', 'app3.js?v=26', 'extras.js?v=26'];
+  const files = ['config.js?v=27', 'help.js?v=27', 'extra.js?v=27', 'app3.js?v=27', 'extras.js?v=27'];
   function loadNext(i) {
     if (i >= files.length) {
       setTimeout(() => {
@@ -96,9 +96,10 @@ if('serviceWorker' in navigator){
     };
     document.body.appendChild(s);
   }
+  const pkg = '/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
   const cdns = [
-    'https://jsdelivr.net',
-    'https://unpkg.com'
+    'https://' + 'cdn.jsdelivr.net' + pkg,
+    'https://' + 'unpkg.com'
   ];
   function loadSb(idx) {
     if (idx >= cdns.length) {
