@@ -1,50 +1,21 @@
 'use strict';
 window.__suBooted = true;
-const sb = window.supabase.createClient(window.SUPA_URL, window.SUPA_ANON, {
-  auth: { persistSession: true, autoRefreshToken: true }
-});
+const sb = window.supabase.createClient(window.SUPA_URL, window.SUPA_ANON, { auth: { persistSession: true, autoRefreshToken: true } });
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;'
-}[c]));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
 const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const todayISO = () => iso(new Date());
 const nowHHMM = () => pad(new Date().getHours()) + ':' + pad(new Date().getMinutes());
-const parseISO = s => {
-  const [y, m, d] = String(s).split('-').map(Number);
-  return new Date(y, m - 1, d);
-};
-const addDays = (s, n) => {
-  const d = parseISO(s);
-  d.setDate(d.getDate() + n);
-  return iso(d);
-};
+const parseISO = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parseISO(s); d.setDate(d.getDate() + n); return iso(d); };
 const fmtDate = s => s ? parseISO(s).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : '—';
 const fmtLong = s => s ? parseISO(s).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : '—';
-const startOfWeek = (s, ws) => {
-  const d = parseISO(s);
-  d.setDate(d.getDate() - ((d.getDay() - (ws || 0) + 7) % 7));
-  return iso(d);
-};
-const toMin = t => {
-  const [a, b] = String(t || '0:0').split(':').map(Number);
-  return (a || 0) * 60 + (b || 0);
-};
-const spanMin = (a, b) => {
-  let m = toMin(b) - toMin(a);
-  if (m < 0) m += 1440;
-  return m;
-};
-const breakMin = breaks => (breaks || []).reduce((acc, br) => {
-  if (br && br.in && br.out) return acc + spanMin(br.in, br.out);
-  return acc;
-}, 0);
+const startOfWeek = (s, ws) => { const d = parseISO(s); d.setDate(d.getDate() - ((d.getDay() - (ws || 0) + 7) % 7)); return iso(d); };
+const toMin = t => { const [a, b] = String(t || '0:0').split(':').map(Number); return (a || 0) * 60 + (b || 0); };
+const spanMin = (a, b) => { let m = toMin(b) - toMin(a); if (m < 0) m += 1440; return m; };
+const breakMin = breaks => (breaks || []).reduce((acc, br) => (br && br.in && br.out) ? acc + spanMin(br.in, br.out) : acc, 0);
 const hrsOf = (a, b, breaks) => Math.max(0, spanMin(a, b) - breakMin(breaks)) / 60;
 const money = n => '$' + (Number(n) || 0).toFixed(2);
 const num = n => (Number(n) || 0).toFixed(2);
@@ -63,12 +34,7 @@ function fmtTime(t) {
 
 let ME = null, BIZ = null, TEAM = [], DEMO = null;
 const PERMS = ['employees', 'schedule', 'timeoff', 'timesheets', 'payrates', 'settings', 'announce'];
-const can = what => {
-  if (!ME) return false;
-  if (ME.role === 'owner') return true;
-  if (ME.role === 'manager') return !!(ME.perms || {})[what];
-  return false;
-};
+const can = what => !ME ? false : ME.role === 'owner' ? true : ME.role === 'manager' ? !!(ME.perms || {})[what] : false;
 const planOk = () => BIZ && (BIZ.sub_status === 'active' || BIZ.sub_status === 'trialing' || BIZ.plan === 'comp');
 
 function toast(msg, kind) {
@@ -86,9 +52,7 @@ function modal(title, body, mount, wide) {
     '<div class="modal-body">' + body + '</div></div></div>';
   const close = () => { root.innerHTML = ''; };
   $('#mx').onclick = close;
-  $('.modal-backdrop').addEventListener('click', e => {
-    if (e.target.classList.contains('modal-backdrop')) close();
-  });
+  $('.modal-backdrop').addEventListener('click', e => { if (e.target.classList.contains('modal-backdrop')) close(); });
   if (mount) mount(root, close);
   return close;
 }
@@ -135,20 +99,14 @@ function startDemo() {
 }
 
 function exitDemo() {
-  DEMO = null;
-  ME = null;
-  BIZ = null;
-  TEAM = [];
+  DEMO = null; ME = null; BIZ = null; TEAM = [];
   if (window.SL && window.SL.set) window.SL.set(null, null);
   history.replaceState(null, '', '#/');
   renderAuth('login');
 }
 
 function withTimeout(promise, ms) {
-  return Promise.race([
-    promise,
-    new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
-  ]);
+  return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
 }
 
 async function loadContext() {
@@ -165,10 +123,7 @@ async function loadContext() {
     const { data: p } = await withTimeout(sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle(), 4000);
     ME = p || null;
     if (window.SL && window.SL.set) window.SL.set(null, ME);
-    if (!ME || !ME.business_id) {
-      renderOnboard();
-      return false;
-    }
+    if (!ME || !ME.business_id) { renderOnboard(); return false; }
     const { data: b } = await withTimeout(sb.from('businesses').select('*').eq('id', ME.business_id).maybeSingle(), 4000);
     BIZ = b || null;
     if (window.SL && window.SL.set) window.SL.set(BIZ, ME);
@@ -188,8 +143,7 @@ function renderAuth(mode) {
   const m = mode || 'login';
   const demoBlock = '<div style="margin-top:1rem;padding-top:1rem;border-top:1px solid rgba(128,128,128,.2)">' +
     '<button class="btn" id="demo" style="width:100%">Try live demo (no login required)</button>' +
-    '<p class="muted" style="margin-top:.45rem;font-size:.8rem">Explore a sample cafe with shifts, time clock & team data.</p>' +
-    '</div>';
+    '<p class="muted" style="margin-top:.45rem;font-size:.8rem">Explore a sample cafe with shifts, time clock & team data.</p></div>';
 
   $('#app').innerHTML = '<div class="auth"><div class="card">' +
     '<img class="bigmark" src="icon-1024.png" alt="Staff-U-Lator">' +
@@ -223,11 +177,7 @@ function renderAuth(mode) {
       if (!biz || !name || !email) return toast('Fill in every field.', 'warn');
       if (pw.length < 8) return toast('Password must be at least 8 characters.', 'warn');
       const parts = name.split(' ');
-      const { error } = await sb.auth.signUp({
-        email,
-        password: pw,
-        options: { data: { first_name: parts[0], last_name: parts.slice(1).join(' ') } }
-      });
+      const { error } = await sb.auth.signUp({ email, password: pw, options: { data: { first_name: parts[0], last_name: parts.slice(1).join(' ') } } });
       if (error) return toast(error.message, 'bad');
       const { data: { session } } = await sb.auth.getSession();
       if (!session) return toast('Check your email to confirm, then log in.', 'warn');
@@ -266,11 +216,7 @@ function renderOnboard() {
     '<div class="field"><label>Business name</label><input id="b1" placeholder="Bluebird Cafe"></div>' +
     '<button class="btn btn-primary" id="go" style="width:100%">Create business</button>' +
     '<p class="muted" style="font-size:.85rem;margin-top:.75rem"><a href="#" id="out">Sign out</a></p></div></div>';
-  $('#out').onclick = async e => {
-    e.preventDefault();
-    await sb.auth.signOut();
-    render();
-  };
+  $('#out').onclick = async e => { e.preventDefault(); await sb.auth.signOut(); render(); };
   $('#go').onclick = async () => {
     const n = $('#b1').value.trim();
     if (!n) return toast('Enter a name.', 'warn');
@@ -316,26 +262,14 @@ VIEWS.dashboard = {
       }
       el.innerHTML = '<h2>Good to see you, ' + esc(ME.first_name || 'there') + '</h2><p class="muted">' + esc(fmtLong(t)) + '</p>' +
         '<div class="grid2"><div class="card"><h3>My shifts today</h3>' +
-        ((mine || []).length
-          ? '<ul class="list">' + mine.map(s => '<li><strong>' + esc(fmtTime(s.start_time)) + ' – ' + esc(fmtTime(s.end_time)) + '</strong>' + (s.note ? ' · ' + esc(s.note) : '') + ' <span class="pill ' + s.status + '">' + esc(s.status) + '</span></li>').join('') + '</ul>'
-          : '<p class="muted">Nothing today.</p>') +
+        ((mine || []).length ? '<ul class="list">' + mine.map(s => '<li><strong>' + esc(fmtTime(s.start_time)) + ' – ' + esc(fmtTime(s.end_time)) + '</strong>' + (s.note ? ' · ' + esc(s.note) : '') + ' <span class="pill ' + s.status + '">' + esc(s.status) + '</span></li>').join('') + '</ul>' : '<p class="muted">Nothing today.</p>') +
         '</div><div class="card"><h3>Open shifts</h3>' +
-        ((open || []).length
-          ? '<ul class="list">' + open.map(s => '<li><div><strong>' + esc(fmtTime(s.start_time)) + ' – ' + esc(fmtTime(s.end_time)) + '</strong>' + (s.note ? '<br><small>' + esc(s.note) + '</small>' : '') + '</div><button class="btn btn-sm" data-claim="' + s.id + '">Claim</button></li>').join('') + '</ul>'
-          : '<p class="muted">None today.</p>') +
+        ((open || []).length ? '<ul class="list">' + open.map(s => '<li><div><strong>' + esc(fmtTime(s.start_time)) + ' – ' + esc(fmtTime(s.end_time)) + '</strong>' + (s.note ? '<br><small>' + esc(s.note) + '</small>' : '') + '</div><button class="btn btn-sm" data-claim="' + s.id + '">Claim</button></li>').join('') + '</ul>' : '<p class="muted">None today.</p>') +
         '</div></div>' +
-        ((ann || []).length
-          ? '<div class="card" style="margin-top:1rem"><h3>Announcements</h3><ul class="list">' + ann.map(a => '<li><div>' + esc(a.body) + (a.by_name ? '<br><small class="muted">' + esc(a.by_name) + '</small>' : '') + '</div></li>').join('') + '</ul></div>'
-          : '');
+        ((ann || []).length ? '<div class="card" style="margin-top:1rem"><h3>Announcements</h3><ul class="list">' + ann.map(a => '<li><div>' + esc(a.body) + (a.by_name ? '<br><small class="muted">' + esc(a.by_name) + '</small>' : '') + '</div></li>').join('') + '</ul></div>' : '');
 
       $$('[data-claim]', el).forEach(b => b.onclick = async () => {
-        if (DEMO) {
-          const s = DEMO.shifts.find(x => x.id === b.dataset.claim);
-          if (s) s.profile_id = ME.id;
-          toast('Shift claimed.');
-          render();
-          return;
-        }
+        if (DEMO) { const s = DEMO.shifts.find(x => x.id === b.dataset.claim); if (s) s.profile_id = ME.id; toast('Shift claimed.'); render(); return; }
         const { error } = await sb.from('shifts').update({ profile_id: ME.id }).eq('id', b.dataset.claim);
         if (error) return toast(error.message, 'bad');
         toast('Shift claimed.');
@@ -351,13 +285,7 @@ VIEWS.schedule = {
     const anchor = startOfWeek(route()[1] || todayISO(), BIZ.week_start);
     const days = [...Array(7)].map((_, i) => addDays(anchor, i));
     (async () => {
-      let all;
-      if (DEMO) {
-        all = DEMO.shifts.filter(s => s.date >= days[0] && s.date <= days[6]);
-      } else {
-        const { data: shifts } = await sb.from('shifts').select('*').gte('date', days[0]).lte('date', days[6]);
-        all = shifts || [];
-      }
+      let all = DEMO ? DEMO.shifts.filter(s => s.date >= days[0] && s.date <= days[6]) : ((await sb.from('shifts').select('*').gte('date', days[0]).lte('date', days[6])).data || []);
       const drafts = all.filter(s => s.status === 'draft').length;
       const chip = (s, empId) => {
         const clash = empId && all.some(o => o.id !== s.id && o.profile_id === empId && o.date === s.date && toMin(o.start_time) < toMin(s.end_time) && toMin(s.start_time) < toMin(o.end_time));
@@ -374,40 +302,25 @@ VIEWS.schedule = {
         (drafts ? '<p class="banner warn">' + drafts + ' draft shift(s) not visible to staff yet.</p>' : '') +
         '<div class="schedwrap"><table class="sched"><thead><tr><th>Employee</th>' + days.map(d => '<th>' + esc(fmtDate(d)) + '</th>').join('') + '</tr></thead><tbody>' + rows + openRow + '</tbody></table></div>';
 
-      const go = d => {
-        history.replaceState(null, '', '#/schedule/' + d);
-        render();
-      };
+      const go = d => { history.replaceState(null, '', '#/schedule/' + d); render(); };
       $('#prev').onclick = () => go(addDays(anchor, -7));
       $('#next').onclick = () => go(addDays(anchor, 7));
       $('#today').onclick = () => go(startOfWeek(todayISO(), BIZ.week_start));
       $('#copy').onclick = async () => {
         if (!all.length) return toast('This week is empty.', 'warn');
-        if (DEMO) {
-          all.forEach((s, idx) => DEMO.shifts.push({ ...s, id: 's' + Date.now() + idx, date: addDays(s.date, 7), status: 'draft' }));
-          toast('Copied to next week.');
-          go(addDays(anchor, 7));
-          return;
-        }
+        if (DEMO) { all.forEach((s, idx) => DEMO.shifts.push({ ...s, id: 's' + Date.now() + idx, date: addDays(s.date, 7), status: 'draft' })); toast('Copied to next week.'); go(addDays(anchor, 7)); return; }
         const src = all.map(s => ({ ...s, id: undefined, date: addDays(s.date, 7), status: 'draft' }));
         const { error } = await sb.from('shifts').insert(src);
         if (error) return toast(error.message, 'bad');
-        toast('Copied to next week.');
-        go(addDays(anchor, 7));
+        toast('Copied to next week.'); go(addDays(anchor, 7));
       };
       $('#publish').onclick = async () => {
         const ids = all.filter(s => s.status === 'draft').map(s => s.id);
         if (!ids.length) return toast('Nothing to publish.', 'warn');
-        if (DEMO) {
-          DEMO.shifts.forEach(s => { if (ids.includes(s.id)) s.status = 'published'; });
-          toast(ids.length + ' shift(s) published.');
-          render();
-          return;
-        }
+        if (DEMO) { DEMO.shifts.forEach(s => { if (ids.includes(s.id)) s.status = 'published'; }); toast(ids.length + ' shift(s) published.'); render(); return; }
         const { error } = await sb.from('shifts').update({ status: 'published' }).in('id', ids);
         if (error) return toast(error.message, 'bad');
-        toast(ids.length + ' shift(s) published.');
-        render();
+        toast(ids.length + ' shift(s) published.'); render();
       };
 
       $$('[data-add]', el).forEach(b => b.onclick = () => shiftModal(null, b.dataset.date, b.dataset.emp));
@@ -417,20 +330,12 @@ VIEWS.schedule = {
         z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('over'); });
         z.addEventListener('dragleave', () => z.classList.remove('over'));
         z.addEventListener('drop', async e => {
-          e.preventDefault();
-          z.classList.remove('over');
+          e.preventDefault(); z.classList.remove('over');
           const id = e.dataTransfer.getData('text/plain');
-          if (DEMO) {
-            const s = DEMO.shifts.find(x => x.id === id);
-            if (s) { s.date = z.dataset.date; s.profile_id = z.dataset.emp || null; }
-            toast('Shift moved.');
-            render();
-            return;
-          }
+          if (DEMO) { const s = DEMO.shifts.find(x => x.id === id); if (s) { s.date = z.dataset.date; s.profile_id = z.dataset.emp || null; } toast('Shift moved.'); render(); return; }
           const { error } = await sb.from('shifts').update({ date: z.dataset.date, profile_id: z.dataset.emp || null }).eq('id', id);
           if (error) return toast(error.message, 'bad');
-          toast('Shift moved.');
-          render();
+          toast('Shift moved.'); render();
         });
       });
 
@@ -438,8 +343,7 @@ VIEWS.schedule = {
         const s = id ? all.find(x => x.id === id) : null;
         modal(s ? 'Edit shift' : 'Add shift',
           '<div class="field"><label>Employee</label><select id="f-emp"><option value="">Open shift</option>' +
-          TEAM.map(e => '<option value="' + e.id + '"' + ((s ? s.profile_id : empId) === e.id ? ' selected' : '') + '>' + esc(fullName(e)) + '</option>').join('') +
-          '</select></div>' +
+          TEAM.map(e => '<option value="' + e.id + '"' + ((s ? s.profile_id : empId) === e.id ? ' selected' : '') + '>' + esc(fullName(e)) + '</option>').join('') + '</select></div>' +
           '<div class="field"><label>Date</label><input id="f-date" type="date" value="' + (s ? s.date : date) + '"></div>' +
           '<div class="row"><div class="field" style="flex:1"><label>Start</label><input id="f-start" type="time" value="' + (s ? s.start_time : '09:00') + '"></div>' +
           '<div class="field" style="flex:1"><label>End</label><input id="f-end" type="time" value="' + (s ? s.end_time : '17:00') + '"></div></div>' +
@@ -447,43 +351,19 @@ VIEWS.schedule = {
           '<div class="row"><button class="btn btn-primary" id="f-save">Save</button>' + (s ? '<button class="btn btn-danger" id="f-del">Delete</button>' : '') + '</div>',
           (root, close) => {
             $('#f-save').onclick = async () => {
-              const rec = {
-                profile_id: $('#f-emp').value || null,
-                date: $('#f-date').value,
-                start_time: $('#f-start').value,
-                end_time: $('#f-end').value,
-                note: $('#f-note').value.trim(),
-                status: s ? s.status : 'draft'
-              };
+              const rec = { profile_id: $('#f-emp').value || null, date: $('#f-date').value, start_time: $('#f-start').value, end_time: $('#f-end').value, note: $('#f-note').value.trim(), status: s ? s.status : 'draft' };
               if (!rec.date || !rec.start_time || !rec.end_time) return toast('Date and times required.', 'warn');
-              if (DEMO) {
-                if (s) Object.assign(s, rec);
-                else DEMO.shifts.push({ id: 's' + Date.now(), ...rec });
-                close();
-                toast('Saved.');
-                render();
-                return;
-              }
+              if (DEMO) { if (s) Object.assign(s, rec); else DEMO.shifts.push({ id: 's' + Date.now(), ...rec }); close(); toast('Saved.'); render(); return; }
               const { error } = s ? await sb.from('shifts').update(rec).eq('id', s.id) : await sb.from('shifts').insert(rec);
               if (error) return toast(error.message, 'bad');
-              close();
-              toast('Saved.');
-              render();
+              close(); toast('Saved.'); render();
             };
             if (s) {
               $('#f-del').onclick = async () => {
-                if (DEMO) {
-                  DEMO.shifts = DEMO.shifts.filter(x => x.id !== s.id);
-                  close();
-                  toast('Deleted.');
-                  render();
-                  return;
-                }
+                if (DEMO) { DEMO.shifts = DEMO.shifts.filter(x => x.id !== s.id); close(); toast('Deleted.'); render(); return; }
                 const { error } = await sb.from('shifts').delete().eq('id', s.id);
                 if (error) return toast(error.message, 'bad');
-                close();
-                toast('Deleted.');
-                render();
+                close(); toast('Deleted.'); render();
               };
             }
           });
@@ -500,16 +380,13 @@ VIEWS.employees = {
       const limit = planOk() ? (BIZ.employee_limit || 999) : 3;
       el.innerHTML = '<div class="spread"><h2>Employees</h2><button class="btn btn-primary" id="add">Add employee</button></div>' +
         '<div class="tablewrap"><table><thead><tr><th>Name</th><th>Role</th><th>Rate</th><th>Email</th><th>Active</th><th></th></tr></thead><tbody>' +
-        ((team || []).map(x => '<tr><td>' + avatar(x) + ' ' + esc(fullName(x)) + '</td><td><span class="pill open">' + esc(x.role) + '</span></td><td>' + (can('payrates') ? esc(money(x.rate)) : '—') + '</td><td>' + esc(x.email) + '</td><td>' + (x.active ? 'Yes' : 'No') + '</td>' + '<td><button class="btn btn-sm" data-edit="' + x.id + '">Edit</button></td></tr>').join('') || '<tr><td colspan="6" class="empty">No employees yet.</td></tr>') +
-        '</tbody></table></div>' +
-        '<p class="muted" style="margin-top:.75rem">Plan allows ' + (planOk() ? 'unlimited' : limit) + ' team members. Currently ' + ((team || []).length) + '.</p>';
+        ((team || []).map(x => '<tr><td>' + avatar(x) + ' ' + esc(fullName(x)) + '</td><td><span class="pill open">' + esc(x.role) + '</span></td><td>' + (can('payrates') ? esc(money(x.rate)) : '—') + '</td><td>' + esc(x.email) + '</td><td>' + (x.active ? 'Yes' : 'No') + '</td><td><button class="btn btn-sm" data-edit="' + x.id + '">Edit</button></td></tr>').join('') || '<tr><td colspan="6" class="empty">No employees yet.</td></tr>') +
+        '</tbody></table></div><p class="muted" style="margin-top:.75rem">Plan allows ' + (planOk() ? 'unlimited' : limit) + ' team members. Currently ' + ((team || []).length) + '.</p>';
 
       $('#add').onclick = () => {
         if (!DEMO && !planOk() && (team || []).length >= limit) {
           toast('Free plan allows up to 3 team members. Upgrade to Pro for unlimited staff.', 'warn');
-          history.replaceState(null, '', '#/billing');
-          render();
-          return;
+          history.replaceState(null, '', '#/billing'); render(); return;
         }
         edit(null);
       };
@@ -531,70 +408,26 @@ VIEWS.employees = {
               const perms = {};
               $$('[data-perm]', root).forEach(c => { if (c.checked) perms[c.dataset.perm] = true; });
               if (DEMO) {
-                if (x) {
-                  x.first_name = $('#f1').value.trim();
-                  x.last_name = $('#f2').value.trim();
-                  x.rate = Number($('#f4').value) || 0;
-                  x.role = $('#f5').value;
-                  x.perms = perms;
-                  x.active = $('#f7').value === 'true';
-                } else {
+                if (x) { x.first_name = $('#f1').value.trim(); x.last_name = $('#f2').value.trim(); x.rate = Number($('#f4').value) || 0; x.role = $('#f5').value; x.perms = perms; x.active = $('#f7').value === 'true'; }
+                else {
                   const email = $('#f3').value.trim().toLowerCase();
                   if (!email) return toast('Email required.', 'warn');
-                  TEAM.push({
-                    id: 'demo-' + Date.now(),
-                    business_id: 'demo-biz',
-                    first_name: $('#f1').value.trim(),
-                    last_name: $('#f2').value.trim(),
-                    email,
-                    role: $('#f5').value,
-                    rate: Number($('#f4').value) || 0,
-                    active: true,
-                    perms
-                  });
+                  TEAM.push({ id: 'demo-' + Date.now(), business_id: 'demo-biz', first_name: $('#f1').value.trim(), last_name: $('#f2').value.trim(), email, role: $('#f5').value, rate: Number($('#f4').value) || 0, active: true, perms });
                 }
-                close();
-                toast('Saved in demo.');
-                render();
-                return;
+                close(); toast('Saved in demo.'); render(); return;
               }
               if (x) {
-                const { error } = await sb.from('profiles').update({
-                  first_name: $('#f1').value.trim(),
-                  last_name: $('#f2').value.trim(),
-                  rate: Number($('#f4').value) || 0,
-                  role: $('#f5').value,
-                  perms,
-                  active: $('#f7').value === 'true'
-                }).eq('id', x.id);
+                const { error } = await sb.from('profiles').update({ first_name: $('#f1').value.trim(), last_name: $('#f2').value.trim(), rate: Number($('#f4').value) || 0, role: $('#f5').value, perms, active: $('#f7').value === 'true' }).eq('id', x.id);
                 if (error) return toast(error.message, 'bad');
-                close();
-                toast('Saved.');
-                await loadContext();
-                render();
-                return;
+                close(); toast('Saved.'); await loadContext(); render(); return;
               }
               const email = $('#f3').value.trim().toLowerCase();
               if (!email) return toast('Email required.', 'warn');
               const { data: { session } } = await sb.auth.getSession();
-              const res = await fetch('/.netlify/functions/invite', {
-                method: 'POST',
-                headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session.access_token },
-                body: JSON.stringify({
-                  email,
-                  first_name: $('#f1').value.trim(),
-                  last_name: $('#f2').value.trim(),
-                  role: $('#f5').value,
-                  rate: Number($('#f4').value) || 0,
-                  perms
-                })
-              });
+              const res = await fetch('/.netlify/functions/invite', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + session.access_token }, body: JSON.stringify({ email, first_name: $('#f1').value.trim(), last_name: $('#f2').value.trim(), role: $('#f5').value, rate: Number($('#f4').value) || 0, perms }) });
               const out = await res.json();
               if (!res.ok) return toast(out.error || 'Could not add.', 'bad');
-              close();
-              toast('Added. Temp password: ' + out.password, '');
-              await loadContext();
-              render();
+              close(); toast('Added. Temp password: ' + out.password, ''); await loadContext(); render();
             };
           });
       }
@@ -606,68 +439,33 @@ VIEWS.timeclock = {
   render(el) {
     const t = todayISO();
     (async () => {
-      let p, done;
-      if (DEMO) {
-        p = DEMO.punches.find(x => x.profile_id === ME.id && x.date === t && !x.clock_out) || null;
-        done = DEMO.punches.filter(x => x.profile_id === ME.id && x.date === t && x.clock_out);
-      } else {
-        p = (await sb.from('punches').select('*').eq('profile_id', ME.id).eq('date', t).is('clock_out', null).maybeSingle()).data;
-        done = (await sb.from('punches').select('*').eq('profile_id', ME.id).eq('date', t).not('clock_out', 'is', null)).data;
-      }
+      let p = DEMO ? (DEMO.punches.find(x => x.profile_id === ME.id && x.date === t && !x.clock_out) || null) : (await sb.from('punches').select('*').eq('profile_id', ME.id).eq('date', t).is('clock_out', null).maybeSingle()).data;
+      let done = DEMO ? DEMO.punches.filter(x => x.profile_id === ME.id && x.date === t && x.clock_out) : (await sb.from('punches').select('*').eq('profile_id', ME.id).eq('date', t).not('clock_out', 'is', null)).data;
       el.innerHTML = '<h2>Time clock</h2><p class="muted">' + esc(fmtLong(t)) + '</p>' +
         '<div class="card"><div class="bigclock" id="clk">' + (p ? esc(fmtTime(p.clock_in)) : '—') + '</div>' +
-        (p
-          ? '<p class="muted">Clocked in since ' + esc(fmtTime(p.clock_in)) + '</p><div class="row"><button class="btn btn-primary" id="out">Clock out</button><button class="btn" id="brk">' + (p.breaks && p.breaks.length && !p.breaks[p.breaks.length - 1].out ? 'End break' : 'Start break') + '</button></div>'
-          : '<button class="btn btn-primary" id="in">Clock in</button>') +
-        '</div>' +
-        ((done || []).length
-          ? '<div class="card" style="margin-top:1rem"><h3>Finished today</h3><ul class="list">' + done.map(x => '<li>' + esc(fmtTime(x.clock_in)) + ' – ' + esc(fmtTime(x.clock_out)) + ' · ' + num(hrsOf(x.clock_in, x.clock_out, x.breaks)) + ' h</li>').join('') + '</ul></div>'
-          : '');
+        (p ? '<p class="muted">Clocked in since ' + esc(fmtTime(p.clock_in)) + '</p><div class="row"><button class="btn btn-primary" id="out">Clock out</button><button class="btn" id="brk">' + (p.breaks && p.breaks.length && !p.breaks[p.breaks.length - 1].out ? 'End break' : 'Start break') + '</button></div>' : '<button class="btn btn-primary" id="in">Clock in</button>') +
+        '</div>' + ((done || []).length ? '<div class="card" style="margin-top:1rem"><h3>Finished today</h3><ul class="list">' + done.map(x => '<li>' + esc(fmtTime(x.clock_in)) + ' – ' + esc(fmtTime(x.clock_out)) + ' · ' + num(hrsOf(x.clock_in, x.clock_out, x.breaks)) + ' h</li>').join('') + '</ul></div>' : '');
 
-      if ($('#in')) {
-        $('#in').onclick = async () => {
-          if (DEMO) {
-            DEMO.punches.push({ id: 'p' + Date.now(), profile_id: ME.id, profiles: ME, date: t, clock_in: nowHHMM(), clock_out: null, breaks: [], status: 'pending' });
-            toast('Clocked in.');
-            render();
-            return;
-          }
-          const { error } = await sb.from('punches').insert({ profile_id: ME.id, date: t, clock_in: nowHHMM(), status: 'pending' });
-          if (error) return toast(error.message, 'bad');
-          toast('Clocked in.');
-          render();
-        };
-      }
-      if ($('#out')) {
-        $('#out').onclick = async () => {
-          if (DEMO) {
-            p.clock_out = nowHHMM();
-            toast('Clocked out.');
-            render();
-            return;
-          }
-          const { error } = await sb.from('punches').update({ clock_out: nowHHMM() }).eq('id', p.id);
-          if (error) return toast(error.message, 'bad');
-          toast('Clocked out.');
-          render();
-        };
-      }
-      if ($('#brk')) {
-        $('#brk').onclick = async () => {
-          const breaks = p.breaks || [];
-          const last = breaks[breaks.length - 1];
-          if (last && !last.out) last.out = nowHHMM();
-          else breaks.push({ in: nowHHMM(), out: null });
-          if (DEMO) {
-            p.breaks = breaks;
-            render();
-            return;
-          }
-          const { error } = await sb.from('punches').update({ breaks }).eq('id', p.id);
-          if (error) return toast(error.message, 'bad');
-          render();
-        };
-      }
+      if ($('#in')) $('#in').onclick = async () => {
+        if (DEMO) { DEMO.punches.push({ id: 'p' + Date.now(), profile_id: ME.id, profiles: ME, date: t, clock_in: nowHHMM(), clock_out: null, breaks: [], status: 'pending' }); toast('Clocked in.'); render(); return; }
+        const { error } = await sb.from('punches').insert({ profile_id: ME.id, date: t, clock_in: nowHHMM(), status: 'pending' });
+        if (error) return toast(error.message, 'bad');
+        toast('Clocked in.'); render();
+      };
+      if ($('#out')) $('#out').onclick = async () => {
+        if (DEMO) { p.clock_out = nowHHMM(); toast('Clocked out.'); render(); return; }
+        const { error } = await sb.from('punches').update({ clock_out: nowHHMM() }).eq('id', p.id);
+        if (error) return toast(error.message, 'bad');
+        toast('Clocked out.'); render();
+      };
+      if ($('#brk')) $('#brk').onclick = async () => {
+        const breaks = p.breaks || [], last = breaks[breaks.length - 1];
+        if (last && !last.out) last.out = nowHHMM(); else breaks.push({ in: nowHHMM(), out: null });
+        if (DEMO) { p.breaks = breaks; render(); return; }
+        const { error } = await sb.from('punches').update({ breaks }).eq('id', p.id);
+        if (error) return toast(error.message, 'bad');
+        render();
+      };
     })();
   }
 };
@@ -678,13 +476,9 @@ VIEWS.timesheets = {
     const anchor = startOfWeek(route()[1] || todayISO(), BIZ.week_start);
     const days = [...Array(7)].map((_, i) => addDays(anchor, i));
     (async () => {
-      const list = DEMO
-        ? DEMO.punches.filter(p => p.date >= days[0] && p.date <= days[6])
-        : ((await sb.from('punches').select('*, profiles(first_name,last_name)').gte('date', days[0]).lte('date', days[6]).order('date')).data || []);
+      const list = DEMO ? DEMO.punches.filter(p => p.date >= days[0] && p.date <= days[6]) : ((await sb.from('punches').select('*, profiles(first_name,last_name)').gte('date', days[0]).lte('date', days[6]).order('date')).data || []);
       const total = list.reduce((n, p) => n + (p.clock_out ? hrsOf(p.clock_in, p.clock_out, p.breaks) : 0), 0);
-
-      el.innerHTML =
-        '<div class="spread"><h2>Timesheets</h2><div class="row"><button class="btn btn-sm" id="prev">←</button><strong>' + esc(fmtDate(days[0])) + ' – ' + esc(fmtDate(days[6])) + '</strong><button class="btn btn-sm" id="next">→</button><button class="btn btn-sm btn-primary" id="all">Approve all</button></div></div>' +
+      el.innerHTML = '<div class="spread"><h2>Timesheets</h2><div class="row"><button class="btn btn-sm" id="prev">←</button><strong>' + esc(fmtDate(days[0])) + ' – ' + esc(fmtDate(days[6])) + '</strong><button class="btn btn-sm" id="next">→</button><button class="btn btn-sm btn-primary" id="all">Approve all</button></div></div>' +
         '<div class="tablewrap"><table><thead><tr><th>Employee</th><th>Date</th><th>In</th><th>Out</th><th>Hours</th><th>Status</th><th></th></tr></thead><tbody>' +
         (list.map(p => '<tr><td>' + esc(fullName(p.profiles)) + '</td><td>' + esc(fmtDate(p.date)) + '</td><td>' + esc(fmtTime(p.clock_in)) + '</td><td>' + (p.clock_out ? esc(fmtTime(p.clock_out)) : '—') + '</td><td>' + (p.clock_out ? num(hrsOf(p.clock_in, p.clock_out, p.breaks)) : '—') + '</td><td><span class="pill ' + p.status + '">' + esc(p.status) + '</span></td><td><button class="btn btn-sm" data-ap="' + p.id + '">' + (p.status === 'approved' ? 'Undo' : 'Approve') + '</button></td></tr>').join('') || '<tr><td colspan="7" class="empty">Nothing this week.</td></tr>') +
         '</tbody></table></div><p class="muted" style="margin-top:.5rem">Total ' + num(total) + ' hours.</p>';
@@ -694,24 +488,14 @@ VIEWS.timesheets = {
       $('#all').onclick = async () => {
         const ids = list.filter(p => p.clock_out).map(p => p.id);
         if (!ids.length) return;
-        if (DEMO) {
-          list.forEach(p => { if (ids.includes(p.id)) p.status = 'approved'; });
-          toast('Approved.');
-          render();
-          return;
-        }
+        if (DEMO) { list.forEach(p => { if (ids.includes(p.id)) p.status = 'approved'; }); toast('Approved.'); render(); return; }
         const { error } = await sb.from('punches').update({ status: 'approved' }).in('id', ids);
         if (error) return toast(error.message, 'bad');
-        toast('Approved.');
-        render();
+        toast('Approved.'); render();
       };
       $$('[data-ap]', el).forEach(b => b.onclick = async () => {
         const p = list.find(x => x.id === b.dataset.ap);
-        if (DEMO) {
-          p.status = p.status === 'approved' ? 'pending' : 'approved';
-          render();
-          return;
-        }
+        if (DEMO) { p.status = p.status === 'approved' ? 'pending' : 'approved'; render(); return; }
         const { error } = await sb.from('punches').update({ status: p.status === 'approved' ? 'pending' : 'approved' }).eq('id', p.id);
         if (error) return toast(error.message, 'bad');
         render();
@@ -723,25 +507,11 @@ VIEWS.timesheets = {
 VIEWS.timeoff = {
   render(el) {
     (async () => {
-      const mine = DEMO
-        ? DEMO.time_off.filter(r => r.profile_id === ME.id)
-        : (await sb.from('time_off').select('*').eq('profile_id', ME.id).order('from_date', { ascending: false })).data;
-      const waiting = can('timeoff')
-        ? (DEMO ? DEMO.time_off.filter(r => r.status === 'pending') : (await sb.from('time_off').select('*, profiles(first_name,last_name)').eq('status', 'pending')).data)
-        : [];
-
-      el.innerHTML =
-        '<div class="spread"><h2>Time off</h2><button class="btn btn-primary" id="req">Request time off</button></div>' +
-        '<h3>My requests</h3>' +
-        (((mine || []).length)
-          ? '<ul class="list">' + mine.map(r => '<li>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + ' <span class="pill ' + r.status + '">' + esc(r.status) + '</span></li>').join('') + '</ul>'
-          : '<p class="muted">Nothing requested.</p>') +
-        (can('timeoff')
-          ? '<h3 style="margin-top:1.2rem">Waiting</h3>' +
-            (((waiting || []).length)
-              ? '<ul class="list">' + waiting.map(r => '<li><div><strong>' + esc(fullName(r.profiles)) + '</strong><br>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + '</div><div class="row"><button class="btn btn-sm" data-yes="' + r.id + '">Approve</button><button class="btn btn-sm" data-no="' + r.id + '">Deny</button></div></li>').join('') + '</ul>'
-              : '<p class="muted">None.</p>')
-          : '');
+      const mine = DEMO ? DEMO.time_off.filter(r => r.profile_id === ME.id) : (await sb.from('time_off').select('*').eq('profile_id', ME.id).order('from_date', { ascending: false })).data;
+      const waiting = can('timeoff') ? (DEMO ? DEMO.time_off.filter(r => r.status === 'pending') : (await sb.from('time_off').select('*, profiles(first_name,last_name)').eq('status', 'pending')).data) : [];
+      el.innerHTML = '<div class="spread"><h2>Time off</h2><button class="btn btn-primary" id="req">Request time off</button></div><h3>My requests</h3>' +
+        (((mine || []).length) ? '<ul class="list">' + mine.map(r => '<li>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + ' <span class="pill ' + r.status + '">' + esc(r.status) + '</span></li>').join('') + '</ul>' : '<p class="muted">Nothing requested.</p>') +
+        (can('timeoff') ? '<h3 style="margin-top:1.2rem">Waiting</h3>' + (((waiting || []).length) ? '<ul class="list">' + waiting.map(r => '<li><div><strong>' + esc(fullName(r.profiles)) + '</strong><br>' + esc(fmtDate(r.from_date)) + ' – ' + esc(fmtDate(r.to_date)) + ' · ' + esc(r.kind) + '</div><div class="row"><button class="btn btn-sm" data-yes="' + r.id + '">Approve</button><button class="btn btn-sm" data-no="' + r.id + '">Deny</button></div></li>').join('') + '</ul>' : '<p class="muted">None.</p>') : '');
 
       $('#req').onclick = () => modal('Request time off',
         '<div class="row"><div class="field" style="flex:1"><label>From</label><input id="r1" type="date"></div><div class="field" style="flex:1"><label>To</label><input id="r2" type="date"></div></div>' +
@@ -750,33 +520,17 @@ VIEWS.timeoff = {
         (root, close) => {
           $('#r4').onclick = async () => {
             if (!$('#r1').value || !$('#r2').value) return toast('Pick both dates.', 'warn');
-            if (DEMO) {
-              DEMO.time_off.push({ id: 'to' + Date.now(), profile_id: ME.id, profiles: ME, from_date: $('#r1').value, to_date: $('#r2').value, kind: $('#r3').value, status: 'pending' });
-              close();
-              toast('Sent.');
-              render();
-              return;
-            }
+            if (DEMO) { DEMO.time_off.push({ id: 'to' + Date.now(), profile_id: ME.id, profiles: ME, from_date: $('#r1').value, to_date: $('#r2').value, kind: $('#r3').value, status: 'pending' }); close(); toast('Sent.'); render(); return; }
             const { error } = await sb.from('time_off').insert({ profile_id: ME.id, from_date: $('#r1').value, to_date: $('#r2').value, kind: $('#r3').value });
             if (error) return toast(error.message, 'bad');
-            close();
-            toast('Sent.');
-            render();
+            close(); toast('Sent.'); render();
           };
         });
-
       const set = async (id, s) => {
-        if (DEMO) {
-          const item = DEMO.time_off.find(x => x.id === id);
-          if (item) item.status = s;
-          toast('Request ' + s + '.');
-          render();
-          return;
-        }
+        if (DEMO) { const item = DEMO.time_off.find(x => x.id === id); if (item) item.status = s; toast('Request ' + s + '.'); render(); return; }
         const { error } = await sb.from('time_off').update({ status: s }).eq('id', id);
         if (error) return toast(error.message, 'bad');
-        toast('Request ' + s + '.');
-        render();
+        toast('Request ' + s + '.'); render();
       };
       $$('[data-yes]', el).forEach(b => b.onclick = () => set(b.dataset.yes, 'approved'));
       $$('[data-no]', el).forEach(b => b.onclick = () => set(b.dataset.no, 'denied'));
@@ -790,24 +544,16 @@ VIEWS.announce = {
       const data = DEMO ? DEMO.announcements : (await sb.from('announcements').select('*').order('created_at', { ascending: false })).data;
       el.innerHTML = '<h2>Announcements</h2>' +
         (can('announce') ? '<div class="card"><textarea id="txt" placeholder="Message the whole team"></textarea><button class="btn btn-primary" id="post" style="margin-top:.5rem">Post to everyone</button></div>' : '') +
-        (((data || []).length)
-          ? '<ul class="list" style="margin-top:1rem">' + data.map(a => '<li><div>' + esc(a.body) + '<br><small class="muted">' + esc(a.by_name || '') + '</small></div></li>').join('') + '</ul>'
-          : '<p class="muted">Nothing posted.</p>');
+        (((data || []).length) ? '<ul class="list" style="margin-top:1rem">' + data.map(a => '<li><div>' + esc(a.body) + '<br><small class="muted">' + esc(a.by_name || '') + '</small></div></li>').join('') + '</ul>' : '<p class="muted">Nothing posted.</p>');
 
-      if ($('#post')) {
-        $('#post').onclick = async () => {
-          const v = $('#txt').value.trim();
-          if (!v) return;
-          if (DEMO) {
-            DEMO.announcements.unshift({ id: 'a' + Date.now(), body: v, by_name: fullName(ME), created_at: new Date().toISOString() });
-            render();
-            return;
-          }
-          const { error } = await sb.from('announcements').insert({ body: v, by_name: fullName(ME) });
-          if (error) return toast(error.message, 'bad');
-          render();
-        };
-      }
+      if ($('#post')) $('#post').onclick = async () => {
+        const v = $('#txt').value.trim();
+        if (!v) return;
+        if (DEMO) { DEMO.announcements.unshift({ id: 'a' + Date.now(), body: v, by_name: fullName(ME), created_at: new Date().toISOString() }); render(); return; }
+        const { error } = await sb.from('announcements').insert({ body: v, by_name: fullName(ME) });
+        if (error) return toast(error.message, 'bad');
+        render();
+      };
     })();
   }
 };
@@ -826,77 +572,41 @@ VIEWS.settings = {
       '<div class="card" style="margin-top:1rem"><h3>Danger zone</h3><button class="btn btn-danger" id="erase">Erase all business data</button></div>';
 
     $('#save').onclick = async () => {
-      const updates = {
-        name: $('#s1').value.trim() || 'My Business',
-        week_start: Number($('#s3').value),
-        time_format: $('#s4').value,
-        ot_daily: Number($('#s5').value) || 8,
-        ot_double: Number($('#s6').value) || 12
-      };
-      if (DEMO) {
-        Object.assign(BIZ, updates);
-        toast('Saved in demo.');
-        render();
-        return;
-      }
+      const updates = { name: $('#s1').value.trim() || 'My Business', week_start: Number($('#s3').value), time_format: $('#s4').value, ot_daily: Number($('#s5').value) || 8, ot_double: Number($('#s6').value) || 12 };
+      if (DEMO) { Object.assign(BIZ, updates); toast('Saved in demo.'); render(); return; }
       const { error } = await sb.from('businesses').update(updates).eq('id', BIZ.id);
       if (error) return toast(error.message, 'bad');
-      toast('Saved.');
-      await loadContext();
-      render();
+      toast('Saved.'); await loadContext(); render();
     };
-
     $('#s2').onchange = async e => {
       if (DEMO) return toast('Logo upload is disabled in demo mode.', 'warn');
-      const f = e.target.files[0];
-      if (!f) return;
+      const f = e.target.files[0]; if (!f) return;
       const path = BIZ.id + '/' + Date.now() + '-' + f.name.replace(/[^a-z0-9.]/gi, '');
       const { error } = await sb.storage.from('logos').upload(path, f, { upsert: true });
       if (error) return toast(error.message, 'bad');
       const { data } = sb.storage.from('logos').getPublicUrl(path);
       await sb.from('businesses').update({ logo_url: data.publicUrl }).eq('id', BIZ.id);
-      toast('Logo updated.');
-      await loadContext();
-      render();
+      toast('Logo updated.'); await loadContext(); render();
     };
-
     $('#dl').onclick = async () => {
       const out = { business: BIZ, profiles: TEAM };
-      if (DEMO) {
-        Object.assign(out, DEMO);
-      } else {
-        for (const t of ['shifts', 'punches', 'time_off', 'announcements', 'availability']) {
-          const { data } = await sb.from(t).select('*');
-          out[t] = data || [];
-        }
-      }
+      if (DEMO) Object.assign(out, DEMO);
+      else for (const t of ['shifts', 'punches', 'time_off', 'announcements', 'availability']) { const { data } = await sb.from(t).select('*'); out[t] = data || []; }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }));
       a.download = 'staff-u-lator-backup-' + todayISO() + '.json';
       a.click();
     };
-
     $('#erase').onclick = async () => {
       if (!confirm('Delete all shifts, hours, requests and staff? Your login stays.')) return;
-      if (DEMO) {
-        DEMO.shifts = [];
-        DEMO.punches = [];
-        DEMO.time_off = [];
-        DEMO.announcements = [];
-        TEAM = [ME];
-        toast('Demo data erased.');
-        render();
-        return;
-      }
+      if (DEMO) { DEMO.shifts = []; DEMO.punches = []; DEMO.time_off = []; DEMO.announcements = []; TEAM = [ME]; toast('Demo data erased.'); render(); return; }
       await sb.from('punches').delete().eq('business_id', BIZ.id);
       await sb.from('shifts').delete().eq('business_id', BIZ.id);
       await sb.from('time_off').delete().eq('business_id', BIZ.id);
       await sb.from('announcements').delete().eq('business_id', BIZ.id);
       await sb.from('availability').delete().eq('business_id', BIZ.id);
       await sb.from('profiles').delete().eq('business_id', BIZ.id).neq('role', 'owner');
-      toast('Erased.');
-      await loadContext();
-      render();
+      toast('Erased.'); await loadContext(); render();
     };
   }
 };
@@ -906,39 +616,24 @@ VIEWS.me = {
     el.innerHTML = '<h2>My account</h2><div class="card">' + avatar(ME) +
       '<p style="margin-top:.6rem"><strong>' + esc(fullName(ME)) + '</strong><br><span class="muted">' + esc(ME.email) + ' · ' + esc(ME.role) + '</span></p>' +
       '<div class="row"><button class="btn" id="theme">Toggle dark mode</button><button class="btn" id="out">' + (DEMO ? 'Exit demo' : 'Sign out') + '</button></div></div>';
-
     $('#theme').onclick = () => {
       const dark = document.documentElement.getAttribute('data-theme') === 'dark';
       document.documentElement.setAttribute('data-theme', dark ? 'light' : 'dark');
       localStorage.setItem('staffulator_theme', dark ? 'light' : 'dark');
     };
-    $('#out').onclick = async () => {
-      if (DEMO) return exitDemo();
-      await sb.auth.signOut();
-      ME = BIZ = null;
-      render();
-    };
+    $('#out').onclick = async () => { if (DEMO) return exitDemo(); await sb.auth.signOut(); ME = BIZ = null; render(); };
   }
 };
 
 /* ---------- shell ---------- */
 const NAV = [
-  ['dashboard', 'Dashboard', '▦'],
-  ['schedule', 'Schedule', '▤'],
-  ['employees', 'Employees', '☰'],
-  ['timeclock', 'Time clock', '◷'],
-  ['timesheets', 'Timesheets', '▥'],
-  ['timeoff', 'Time off', '✈'],
-  ['announce', 'Announcements', '✉'],
-  ['settings', 'Settings', '⚙'],
-  ['me', 'My account', '☺']
+  ['dashboard', 'Dashboard', '▦'], ['schedule', 'Schedule', '▤'], ['employees', 'Employees', '☰'],
+  ['timeclock', 'Time clock', '◷'], ['timesheets', 'Timesheets', '▥'], ['timeoff', 'Time off', '✈'],
+  ['announce', 'Announcements', '✉'], ['settings', 'Settings', '⚙'], ['me', 'My account', '☺']
 ];
 
 function render() {
-  if (!ME) {
-    if (!BIZ) renderAuth('login');
-    return;
-  }
+  if (!ME) { if (!BIZ) renderAuth('login'); return; }
   const r = route()[0] || 'dashboard';
   const links = NAV.map(([id, label, ic]) => '<a class="navlink' + (r === id ? ' active' : '') + '" href="#/' + id + '"><span class="ic">' + ic + '</span>' + esc(label) + '</a>').join('');
   $('#app').innerHTML = '<div class="shell"><aside class="sidebar" id="sb"><div class="brand"><img class="mark" src="' + esc(logo()) + '" alt="">Staff-U-Lator</div>' + links + '</aside>' +
@@ -948,8 +643,7 @@ function render() {
   $$('.navlink', $('#sb')).forEach(a => a.onclick = e => {
     e.preventDefault();
     $('#sb').classList.remove('open');
-    const target = a.getAttribute('href');
-    history.replaceState(null, '', target);
+    history.replaceState(null, '', a.getAttribute('href'));
     render();
   });
   const el = $('#content');
@@ -960,10 +654,17 @@ function render() {
     el.innerHTML = '<div class="banner warn">You are on the free plan — three team members and one week of schedule. <a href="#/billing">Upgrade for unlimited</a>.</div>';
   }
   const view = VIEWS[r] || VIEWS.dashboard;
-  if (view.guard && !view.guard()) {
-    el.insertAdjacentHTML('beforeend', '<p>You do not have access to that page.</p>');
-    return;
-  }
+  if (view.guard && !view.guard()) { el.insertAdjacentHTML('beforeend', '<p>You do not have access to that page.</p>'); return; }
   const holder = document.createElement('div');
   el.append(holder);
   view.render(holder);
+}
+
+/* ---------- boot ---------- */
+sb.auth.onAuthStateChange(evt => {
+  if (DEMO) return;
+  if (evt === 'PASSWORD_RECOVERY') renderReset();
+  if (evt === 'SIGNED_OUT') { ME = BIZ = null; render(); }
+});
+window.addEventListener('hashchange', () => render());
+(async () => { const ok = await loadContext(); if (ok) render(); })();
