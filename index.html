@@ -12,9 +12,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-1024.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-1024.png">
-<link rel="stylesheet" href="app.css?v=19">
+<link rel="stylesheet" href="app.css?v=20">
 <script>if(!location.hash)history.replaceState(null,'','#/')</script>
-<script src="theme-init.js?v=19"></script>
+<script src="theme-init.js?v=20"></script>
 <script>
 window.addEventListener('error',e=>{
   if(!document.body||!e.filename||!e.filename.startsWith(location.origin))return;
@@ -36,10 +36,27 @@ window.addEventListener('error',e=>{
   <p>Build weekly rotas in minutes, share them straight to staff phones, and track clock-ins, breaks, and overtime automatically.</p>
   <p class="foot-meta">Staff-U-Lator Workforce Management</p>
 </div></footer>
-<script>document.write('<scr'+'ipt src="https://'+'cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></scr'+'ipt>');</script>
-<script src="config.js?v=19"></script>
-<script src="help.js?v=19"></script>
-<script src="app3.js?v=19"></script>
-<script src="extras.js?v=19"></script>
+<script>
+(function(){
+  const files = ['config.js?v=20', 'help.js?v=20', 'app3.js?v=20', 'extras.js?v=20'];
+  function loadNext(i) {
+    if (i >= files.length) return;
+    const s = document.createElement('script');
+    s.src = files[i];
+    s.onload = () => loadNext(i + 1);
+    s.onerror = () => {
+      document.getElementById('app').innerHTML = '<div class="auth"><div class="card"><h2>Failed to load ' + files[i] + '</h2></div></div>';
+    };
+    document.body.appendChild(s);
+  }
+  const sbScript = document.createElement('script');
+  sbScript.src = 'https://' + 'cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+  sbScript.onload = () => loadNext(0);
+  sbScript.onerror = () => {
+    document.getElementById('app').innerHTML = '<div class="auth"><div class="card"><h2>Could not connect to Supabase library. Check your internet connection.</h2></div></div>';
+  };
+  document.body.appendChild(sbScript);
+})();
+</script>
 </body>
 </html>
